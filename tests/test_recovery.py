@@ -58,7 +58,7 @@ class TestRecoveryIntegration(unittest.TestCase):
                           in_progress_status='In Progress', review_status='In Review', blocked_status='Blocked',
                           ready_label='codex-ready', check_command='python3 -c "from pathlib import Path; assert Path(\'new.py\').exists()"',
                           worktree_root=self.worktrees, codex_timeout=5, test_timeout=5,
-                          quota_retry_seconds=3600, retry_base_seconds=1, max_retries=3, max_test_repairs=1)
+                          quota_retry_seconds=3600, retry_base_seconds=1, max_retries=3, max_test_repairs=1, max_unmerged_coding_prs=0)
         self.data = {'AIDEV-12': {'key': 'AIDEV-12', 'fields': {
             'summary': 'Create code', 'description': 'Create new.py',
             'status': {'name': 'Ready'}, 'issuetype': {'name': 'Task'},

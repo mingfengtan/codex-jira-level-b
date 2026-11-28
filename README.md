@@ -496,3 +496,80 @@ To install, replace **both** `orchestrator.py` and `review_worker.py` with the
 matching updated versions while the scheduler is stopped, after backing up
 both files. Keep `.env` and saved state files unchanged; add the optional
 polling settings if desired.
+
+## GitHub-first reviews (Jira optional)
+
+The scheduler now accepts a GitHub pull request without requiring a Jira ticket.
+The existing Jira-based `once`, `tick`, `review-once` and `review-run --issue-key`
+workflows remain available.
+
+```bash
+# Review one existing PR, including manually created and VS Code Codex PRs
+python3 orchestrator.py review-run --pr 25
+
+# Preview without creating or changing any review checkpoint
+python3 orchestrator.py review-run --pr 25 --dry-run
+
+# Process all eligible open PRs against the configured base branch
+python3 orchestrator.py review-run --all
+
+# Review-state summary, including PR-only checkpoints
+python3 orchestrator.py review-status
+```
+
+To use `--pr` or `--all`, configure `REPO_PATH` and `CHECK_COMMAND` in the
+scheduler `.env`, authenticate with `gh auth login`, and set
+`AUTO_REVIEW_ENABLED=true`. Set `GIT_BASE_BRANCH` (defaults to `main`).
+**No Jira credentials, Jira project key, or Jira ticket are required for
+GitHub-first mode**. Jira credentials remain mandatory for Jira-based modes.
+`gh` and the Codex CLI must already be installed and authenticated.
+
+PR-only checkpoints live under
+`~/.codex-jira-worktrees/review/PR-<repo-digest>-<number>.json`, while Jira
+review checkpoints keep their original `SSG-10.json` format. If a PR is
+already associated with a Jira coding/review checkpoint, `--pr` reuses it,
+preventing duplicate reviews. GitHub-only reviews publish GitHub review
+comments and never contact Jira. Neither mode automatically approves or merges
+PRs.
+
+### Detecting externally pushed changes
+
+For `review-run --pr N` and `review-run --all`, new PR HEAD commits invalidate
+old AI review results and trigger a fresh Agent B review when safe. If Agent A
+is in the middle of changing/committing/pushing a PR, external pushes **do not**
+replace its worktree and no force-push is attempted. The PR is paused for human
+reconciliation. Manual stops due to an exhausted fix budget or failed GitHub
+CI can be re-reviewed after a new pushed commit; unsafe or environment-related
+manual stops remain blocked.
+
+`--all` checks up to 499 open PRs in the configured repository, skips fork PRs
+and PRs targeting a different base branch, and keeps working on other PRs if
+one requires manual attention. The overall time budget is
+`REVIEW_RUN_MAX_MINUTES` (default 90); `REVIEW_ALL_PER_PR_MINUTES` (default 15)
+limits each PR's work in a single batch. Run `--all` again later to resume
+saved checkpoints. It is a **one-shot command**; no background process or cron
+job is created. The review worker does not resolve merge conflicts with the
+base branch automatically.
+
+Automated Agent A fixes follow the same `MAX_AUTO_REVIEW_FIXES` and
+`MAX_REVIEW_TEST_REPAIRS` limits for GitHub-only PRs. Use
+`MAX_AUTO_REVIEW_FIXES=0` if you want advisory-only reviews and no automatic
+fix rounds. GitHub CI must pass if `REVIEW_REQUIRE_CI=true` (default).
+
+## Latest upgrade: unmerged PR safety and automatic PR integration
+
+See [UPGRADE-INTEGRATION-GUARDS.md](UPGRADE-INTEGRATION-GUARDS.md) for full
+installation, safety constraints and configuration. New defaults:
+
+```dotenv
+MAX_UNMERGED_CODING_PRS=1
+AUTO_PR_INTEGRATION=true
+MAX_INTEGRATION_TEST_REPAIRS=2
+```
+
+New Jira coding is blocked while any previous `codex/<project>-N` PR remains
+open. Existing checkpoints continue normally. Before AI review can pass, the
+review runner integrates the latest `main` into the PR's isolated worktree,
+asks Codex to reconcile conflicts/duplication, runs verification, pushes the
+existing branch, and has Agent B review the new SHA. Human merging remains
+mandatory. All of this is invoked with the **existing** `review-run` command.

@@ -31,7 +31,7 @@ class ReviewRunTests(unittest.TestCase):
                      'base':{'ref':'main'}, 'changed_files':1}
         self.enabled = patch.dict(os.environ, {'AUTO_REVIEW_ENABLED':'true',
                                                 'MAX_AUTO_REVIEW_FIXES':'2',
-                                                'MAX_REVIEW_TEST_REPAIRS':'2'})
+                                                'MAX_REVIEW_TEST_REPAIRS':'2', 'AUTO_PR_INTEGRATION':'false'})
         self.enabled.start()
         self.addCleanup(self.enabled.stop)
 

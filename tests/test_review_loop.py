@@ -63,6 +63,10 @@ class LinksTests(unittest.TestCase):
 
 class ReviewTests(unittest.TestCase):
     def setUp(self):
+        import os
+        patcher = patch.dict(os.environ, {"AUTO_PR_INTEGRATION": "false"})
+        patcher.start()
+        self.addCleanup(patcher.stop)
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)

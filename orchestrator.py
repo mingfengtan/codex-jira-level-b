@@ -66,26 +66,30 @@ class Config:
     retry_base_seconds: int = 120
     max_retries: int = 3
     max_test_repairs: int = 2
+    max_unmerged_coding_prs: int = 1
 
     @staticmethod
-    def from_env() -> "Config":
+    def from_env(*, require_jira: bool = True) -> "Config":
         def required(name: str) -> str:
             value = os.environ.get(name, "").strip()
             if not value:
                 raise ValueError(f"Set {name} in .env")
             return value
 
-        url = required("JIRA_BASE_URL").rstrip("/")
-        if not url.startswith("https://"):
+        # GitHub-only PR reviews need no Atlassian account or Jira ticket.
+        url = (required("JIRA_BASE_URL") if require_jira else os.getenv("JIRA_BASE_URL", "")).rstrip("/")
+        if url and not url.startswith("https://"):
             raise ValueError("JIRA_BASE_URL must be https://")
-        project = required("JIRA_PROJECT_KEY")
-        if not re.fullmatch(r"[A-Z][A-Z0-9_]*", project):
+        project = required("JIRA_PROJECT_KEY") if require_jira else os.getenv("JIRA_PROJECT_KEY", "").strip()
+        if project and not re.fullmatch(r"[A-Z][A-Z0-9_]*", project):
             raise ValueError("Unexpected JIRA_PROJECT_KEY")
         base_branch = os.getenv("GIT_BASE_BRANCH", "main")
         if not re.fullmatch(r"[\w./-]+", base_branch) or ".." in base_branch:
             raise ValueError("Unsafe GIT_BASE_BRANCH")
         return Config(
-            url=url, email=required("JIRA_EMAIL"), token=required("JIRA_API_TOKEN"),
+            url=url,
+            email=required("JIRA_EMAIL") if require_jira else os.getenv("JIRA_EMAIL", ""),
+            token=required("JIRA_API_TOKEN") if require_jira else os.getenv("JIRA_API_TOKEN", ""),
             project=project, repo=Path(required("REPO_PATH")).expanduser().resolve(),
             base_branch=base_branch,
             ready_status=os.getenv("JIRA_READY_STATUS", "Ready"),
@@ -101,6 +105,7 @@ class Config:
             retry_base_seconds=max(10, int(os.getenv("RETRY_BASE_SECONDS", "120"))),
             max_retries=max(1, int(os.getenv("MAX_RETRIES", "3"))),
             max_test_repairs=max(0, int(os.getenv("MAX_TEST_REPAIRS", "2"))),
+            max_unmerged_coding_prs=max(0, int(os.getenv("MAX_UNMERGED_CODING_PRS", "1"))),
         )
 
 
@@ -199,6 +204,16 @@ class Jira:
                 category = linked.get("fields", {}).get("status", {}).get("statusCategory", {}).get("key", "")
                 if category.casefold() != "done":
                     return False
+                # A Jira Done transition alone does not prove an AI-produced
+                # prerequisite is actually in main. Fail closed for known PRs.
+                if getattr(self, "cfg", None) and valid_issue_key(blocker["key"], self.cfg):
+                    checkpoint = load_job(self.cfg, blocker["key"])
+                    if checkpoint and checkpoint.get("pr_url"):
+                        summary = json.loads(run_command(
+                            ["gh", "pr", "view", checkpoint["pr_url"],
+                             "--json", "state,mergedAt"], cwd=self.cfg.repo, timeout=90))
+                        if summary.get("state") != "MERGED" or not summary.get("mergedAt"):
+                            return False
         return True
 
     def transition(self, key: str, target: str) -> None:
@@ -834,7 +849,7 @@ def new_job(cfg: Config, issue: dict, *, adopted: bool = False) -> dict:
         "verify_repairs": 0, "next_retry_at": None,
         "failure_kind": None, "last_error": None,
         "pr_url": None, "comment_marker": None,
-        "repair_context": None, "adopted": adopted,
+        "repair_context": None, "adopted": adopted, "base_sha": None,
         "started_at": instant(), "updated_at": instant(),
     }
 
@@ -902,6 +917,61 @@ def require_authorization(cfg: Config, issue: dict, job: dict) -> None:
             raise WorkerError(f"Unexpected Jira status {issue_status(issue)!r}; refusing automation", "manual")
 
 
+
+def open_scheduler_prs(cfg: Config) -> list[dict]:
+    """Fail closed when we cannot establish the number of unmerged coding PRs.
+
+    Only same-repo, base-targeting branches created by this Jira scheduler count.
+    This gate is intentionally conservative and applies to *new coding jobs*,
+    never recovery work or GitHub-only ad hoc reviews.
+    """
+    raw = run_command(["gh", "pr", "list", "--state", "open", "--limit", "500",
+                       "--json", "number,headRefName,baseRefName,isCrossRepository"],
+                      cwd=cfg.repo, timeout=90)
+    rows = json.loads(raw)
+    if not isinstance(rows, list) or len(rows) >= 500:
+        raise WorkerError("Unable to enumerate all open PRs; refusing to start new coding work", "manual")
+    pattern = re.compile(r"^codex/" + re.escape(cfg.project) + r"-[1-9][0-9]*$")
+    return [row for row in rows
+            if row.get("baseRefName") == cfg.base_branch
+            and not row.get("isCrossRepository", False)
+            and pattern.fullmatch(str(row.get("headRefName", "")))]
+
+
+def coding_gate(cfg: Config) -> tuple[bool, str]:
+    """Keep independent agents from implementing against each other's unmerged work."""
+    limit = getattr(cfg, "max_unmerged_coding_prs", 1)
+    if limit == 0:
+        return True, "Unmerged PR gate disabled"
+    prs = open_scheduler_prs(cfg)
+    if len(prs) >= limit:
+        ids = ", ".join(f"#{p['number']} ({p['headRefName']})" for p in prs)
+        return False, (f"{len(prs)} unmerged scheduler PR(s) (limit {limit}): {ids}. "
+                       "Merge or close the earlier PR before starting another ticket")
+    return True, f"Open scheduler PRs: {len(prs)}/{limit}"
+
+
+def refresh_pre_coding_base(cfg: Config, job: dict) -> None:
+    """Fast-forward a clean, not-yet-coded worktree if main advanced.
+
+    Never reset, rebase, or overwrite a worktree with partial Codex changes.
+    """
+    if job.get("codex_attempts") or job.get("session_id"):
+        return
+    path = Path(job["worktree"])
+    run_command(["git", "-C", str(cfg.repo), "fetch", "origin", cfg.base_branch], timeout=180)
+    latest = run_command(["git", "-C", str(cfg.repo), "rev-parse", f"origin/{cfg.base_branch}"])
+    head = run_command(["git", "-C", str(path), "rev-parse", "HEAD"])
+    if head != latest:
+        if run_command(["git", "-C", str(path), "status", "--porcelain"]):
+            raise WorkerError("main advanced but coding worktree contains local edits; "
+                              "refusing to overwrite them", "manual")
+        run_command(["git", "-C", str(path), "merge", "--ff-only", latest])
+        print(f"{job['key']}: fast-forwarded untouched coding worktree to main {latest[:12]}", flush=True)
+    job["base_sha"] = latest
+    persist_job(cfg, job)
+
+
 def ensure_worktree(cfg: Config, job: dict) -> None:
     worktree = Path(job["worktree"])
     branch = job["branch"]
@@ -919,6 +989,8 @@ def ensure_worktree(cfg: Config, job: dict) -> None:
         raise WorkerError(f"Branch {branch} exists without its saved worktree; inspect manually", "manual")
     run_command(["git", "-C", str(cfg.repo), "worktree", "add", "-b", branch,
                  str(worktree), f"origin/{cfg.base_branch}"])
+    job["base_sha"] = run_command(["git", "-C", str(worktree), "rev-parse", "HEAD"])
+    persist_job(cfg, job)
 
 
 def terminate_group(process: subprocess.Popen) -> None:
@@ -1243,6 +1315,7 @@ End with a concise summary, tests and outstanding risks.
                 advance(cfg, job, "codex")
             elif phase == "codex":
                 ensure_worktree(cfg, job)
+                refresh_pre_coding_base(cfg, job)
                 if job.get("codex_complete"):
                     advance(cfg, job, "verify")
                     continue
@@ -1483,6 +1556,12 @@ def once(cfg: Config, dry_run: bool = False, already_locked: bool = False) -> No
             if not jira.dependencies_satisfied(issue):
                 print(f"Skipping {key}: blocked by dependency")
                 continue
+            # Gate only an actually executable NEW ticket, after Jira filters.
+            # Recovery jobs and review-run remain unaffected by open PRs.
+            allowed, reason = coding_gate(cfg)
+            if not allowed:
+                print(f"Coding gate: {reason}", flush=True)
+                return
             if dry_run:
                 print(f"DRY RUN: would implement {key}: {fields['summary']}")
                 return
@@ -1549,7 +1628,10 @@ def main() -> None:
     review_parser = sub.add_parser("review-once", help="Process one PR review/fix checkpoint (opt-in)")
     review_parser.add_argument("--dry-run", action="store_true")
     run_parser = sub.add_parser("review-run", help="Continuously advance one PR review through fixes, verification and CI")
-    run_parser.add_argument("--issue-key", help="Run a specific Jira ticket, e.g. SSG-8")
+    review_target = run_parser.add_mutually_exclusive_group()
+    review_target.add_argument("--issue-key", help="Run a specific Jira ticket, e.g. SSG-8 (legacy mode)")
+    review_target.add_argument("--pr", type=int, metavar="NUMBER", help="Review any open same-repository GitHub PR, without Jira")
+    review_target.add_argument("--all", action="store_true", help="Review all eligible open PRs; each uses a bounded time budget")
     run_parser.add_argument("--max-minutes", type=int, help="Overall runner time budget; default REVIEW_RUN_MAX_MINUTES")
     run_parser.add_argument("--dry-run", action="store_true", help="Show selected PR without executing it")
     sub.add_parser("review-status", help="Show independent AI-review checkpoints")
@@ -1569,7 +1651,10 @@ def main() -> None:
         validate_plan(read_plan(args.plan), project)
         print(f"Valid plan for {project}: {args.plan}")
         return
-    cfg = Config.from_env()
+    # Only explicitly PR-driven operations are Jira-independent. Traditional
+    # ticket planning and execution still require complete Jira credentials.
+    github_only = (args.command == "review-run" and (args.pr is not None or args.all)) or args.command == "review-status"
+    cfg = Config.from_env(require_jira=not github_only)
     if args.command == "plan":
         ensure_git_repo(cfg)
         plan_command(cfg, args.brief, args.out, log_path=args.log)
@@ -1600,8 +1685,8 @@ def main() -> None:
         review_worker.review_once(cfg, dry_run=args.dry_run)
     elif args.command == "review-run":
         import review_worker
-        review_worker.review_run(cfg, issue_key=args.issue_key, max_minutes=args.max_minutes,
-                                 dry_run=args.dry_run)
+        review_worker.review_run(cfg, issue_key=args.issue_key, pr=args.pr, all_prs=args.all,
+                                 max_minutes=args.max_minutes, dry_run=args.dry_run)
     elif args.command == "review-status":
         import review_worker
         review_worker.review_status(cfg)
