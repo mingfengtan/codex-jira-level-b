@@ -286,7 +286,7 @@ In the **scheduler** `.env` (not the app repository), add:
 ```dotenv
 AUTO_REVIEW_ENABLED=true
 CODEX_REVIEW_MODEL=
-CODEX_REVIEW_EFFORT=medium
+CODEX_REVIEW_EFFORT=max
 CODEX_FIX_MODEL=
 CODEX_FIX_EFFORT=medium
 MAX_AUTO_REVIEW_FIXES=2
