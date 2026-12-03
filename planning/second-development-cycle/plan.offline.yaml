@@ -1,0 +1,1684 @@
+project: SSG
+epics:
+- id: SSG-E01
+  summary: P0 Cross-platform Flutter foundation
+  description: Establish the initially minimal repository as an offline Flutter application for Android, iOS,
+    and macOS with Flame, a layered structure, automated quality gates, and architecture/release-readiness
+    documentation. Across this plan, ads, earned-coin and real-money purchases, subscriptions, online multiplayer,
+    remote content downloads, cloud services, deployment, and production store release are explicitly deferred
+    pending owner approval.
+  tasks:
+  - id: SSG-001
+    summary: Scaffold the Flutter application for Android, iOS, and macOS
+    description: Create the first Flutter application scaffold in the minimal repository, using the working
+      title only where a placeholder is required. Establish SDK constraints and repository safeguards without
+      configuring accounts, signing credentials, or publishing services.
+    acceptance_criteria:
+    - A Flutter application and platform projects for Android, iOS, and macOS are present and recognized by
+      `flutter doctor` and `flutter devices` where local toolchains are installed.
+    - The generated starter unit/widget test passes with `flutter test`, and the starter application can build
+      in debug mode for at least one locally supported target.
+    - The README records the required Flutter/Dart versions and setup commands, while final title, package
+      IDs, and signing values remain documented placeholders.
+    - Ignore rules cover `.env`, local `config/`, signing files, certificates, tokens, and other credential-bearing
+      artifacts; no secret is added to tracked files.
+    depends_on: []
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-002
+    summary: Integrate Flame and establish the layered project structure
+    description: Add Flame and organize the application into pure Dart domain/data layers plus Flame game and
+      Flutter UI layers. Keep domain code independent from widgets and rendering engines.
+    acceptance_criteria:
+    - Flame is declared through `flutter pub`, and a minimal `GameWidget` renders from the Flutter application
+      shell on a supported debug target.
+    - Directories exist for `lib/domain`, `lib/data`, `lib/game`, `lib/ui`, `test`, `integration_test`, and
+      `tool`, with documented dependency-direction rules.
+    - An automated architecture test or analyzer rule demonstrates that `lib/domain` does not import Flutter,
+      Flame, platform APIs, or persistence implementations.
+    - '`dart format --output=none --set-exit-if-changed .`, `flutter analyze`, and `flutter test` complete
+      successfully.'
+    depends_on:
+    - SSG-001
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-003
+    summary: Configure continuous Flutter quality checks
+    description: Provide repeatable local and CI checks for formatting, analysis, tests, and supported platform
+      builds without adding Bazel, paid services, deployment, or release automation.
+    acceptance_criteria:
+    - CI runs formatting verification, `flutter analyze`, and `flutter test` for every proposed change.
+    - The workflow runs an Android debug build where the configured runner supports it and does not claim iOS
+      or macOS success on non-macOS runners.
+    - Mac-only iOS/macOS checks are conditionally defined or documented with their required Xcode environment
+      and produce an explicit skipped result when unavailable.
+    - The documented local verification commands match CI commands and require no credentials or paid services.
+    depends_on:
+    - SSG-002
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-004
+    summary: Document architecture, gameplay conventions, and release placeholders
+    description: Record P0/P1 boundaries, numerical conventions, ownership decisions, and future release interfaces.
+      Documentation must not enable publishing or introduce credentials.
+    acceptance_criteria:
+    - Architecture documentation identifies layer responsibilities, allowed dependencies, fixed-step timing,
+      coordinate units, collision tolerance policy, and the offline-only P0/P1 boundary.
+    - Open decisions for final title, visual/audio licensing, audience, scoring values, star thresholds, and
+      broader economy are listed as owner approval gates rather than silently resolved.
+    - '`docs/release/README.md` contains future checklists for Android Play Console, App Store Connect/TestFlight,
+      and macOS signing/notarization, including placeholders requested in the brief.'
+    - The release document explicitly states that store accounts, signing material, uploads, live purchases,
+      ads, subscriptions, remote downloads, and production release are not implemented or authorized.
+    depends_on:
+    - SSG-002
+    - SSG-003
+    type: Task
+    priority: Medium
+    subtasks: []
+  phase: P0
+- id: SSG-E02
+  summary: P0 Deterministic gameplay and content foundation
+  description: Build a pure Dart, fixed-step simulation and validated local level format, then connect them
+    to basic Flame rendering and accessible touch/mouse launch controls. P2 gravity wells, anti-gravity, black
+    holes, adjustable reflectors, equipment, and controllable balls remain unsupported.
+  tasks:
+  - id: SSG-005
+    summary: Implement the deterministic fixed-step simulation core
+    description: Create immutable or explicitly owned simulation state for the ball, bounded forces, time,
+      and deterministic stepping. Provide extension points without implementing P2 field entities.
+    acceptance_criteria:
+    - The domain simulation advances through one documented fixed time step independent of render-frame cadence
+      and caps accumulated catch-up work at a documented bound.
+    - Ball position, velocity, radius, mass, and bounded acceleration/force inputs use documented units and
+      finite-value validation.
+    - Seeded tests produce equivalent final state within the documented tolerance when the same elapsed time
+      is supplied in different render-frame chunk sizes.
+    - Tests cover zero force, maximum allowed force, invalid/non-finite inputs, and repeatability across at
+      least 1,000 fixed steps.
+    depends_on:
+    - SSG-002
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-006
+    summary: Implement collision, target, and attempt lifecycle primitives
+    description: Add deterministic geometry and rules for world bounds, static collision surfaces, required
+      target contact, and attempt termination while remaining independent of Flame.
+    acceptance_criteria:
+    - Pure Dart collision tests cover ball contacts with axis-aligned and angled static surfaces, including
+      documented separation and velocity tolerances.
+    - Target state records each required target at most once per attempt and reports completion only after
+      every required target has been contacted.
+    - Attempt state supports the P1 default of one launch and fails deterministically for out-of-bounds, destroyed,
+      or configured time-limit conditions.
+    - Regression tests cover grazing contacts, simultaneous contacts, repeated target overlap, timeout boundaries,
+      and zero-speed states without NaN or unbounded velocity.
+    depends_on:
+    - SSG-005
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-007
+    summary: Define and validate versioned local level YAML
+    description: Create a human-editable, versioned YAML format and a command-line validator for locally bundled
+      P0/P1 level data.
+    acceptance_criteria:
+    - The documented YAML schema includes format version, graph identifiers, launch bounds, initial ball properties,
+      required targets, supported obstacles, coins, attempt limits, objective rules, and configurable scoring/star
+      fields.
+    - The validator rejects unknown format versions, duplicate IDs, invalid graph references, overlapping or
+      out-of-bounds launch ranges, invalid thresholds, and unsupported P2 entity types with actionable messages.
+    - Validator unit tests include at least one valid fixture and one fixture for each rejection category.
+    - A tool command validates all bundled level assets and exits nonzero if any file fails schema or semantic
+      checks.
+    depends_on:
+    - SSG-002
+    - SSG-005
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-008
+    summary: Render a level and provide drag-to-aim launch controls
+    description: Connect the domain simulation to Flame rendering so a player can position the ball along the
+      bottom launch line, aim with touch or mouse, and launch once using either gesture flow or an accessible
+      button.
+    acceptance_criteria:
+    - A validated local level renders its bounds, launch line, ball, targets, and static geometry through Flame
+      without domain code importing Flame.
+    - Touch and mouse dragging clamp the starting position to the configured bottom launch interval and display
+      a visible direction indicator.
+    - The Launch button has an accessibility label, is keyboard-focusable on macOS, and starts exactly one
+      simulation launch with the selected position and direction.
+    - Widget and domain tests cover minimum/maximum launch positions, invalid aim magnitude, duplicate launch
+      input, touch input, and mouse input on a compact portrait viewport.
+    depends_on:
+    - SSG-006
+    - SSG-007
+    type: Story
+    priority: Highest
+    subtasks: []
+  - id: SSG-009
+    summary: Add deterministic replay fixtures and performance instrumentation
+    description: Create regression fixtures for simulation inputs/outcomes plus instrumentation that records
+      simulation throughput and Flutter frame timing without making unsupported performance claims.
+    acceptance_criteria:
+    - At least three fixed fixtures record level version, launch input, expected target contacts, termination
+      result, elapsed simulation time, and numeric tolerances.
+    - A test replays every fixture and fails when the recorded outcome changes outside documented tolerances.
+    - A profile-mode diagnostic reports simulation-step throughput and Flutter frame timing with device, OS,
+      build mode, and sample duration metadata.
+    - Documentation states 60 FPS as the target and labels results as a baseline; no numeric device claim is
+      made unless a real-device measurement is recorded.
+    depends_on:
+    - SSG-006
+    - SSG-007
+    - SSG-008
+    type: Task
+    priority: High
+    subtasks: []
+  phase: P0
+- id: SSG-E03
+  summary: P1 Offline playable vertical slice
+  description: Deliver the complete offline aim, launch, target, obstacle, coin, score, star, win/fail, and
+    retry experience across ten authored levels. The P1 defaults are one launch per attempt and all required
+    targets contacted during that attempt; scoring parameters remain level-configured and subject to owner
+    review.
+  tasks:
+  - id: SSG-010
+    summary: Implement P1 targets, reflectors, coins, and attempt rules
+    description: 'Complete the supported P1 entities and their Flame presentation using pure Dart rules: required
+      targets, simple bounce blocks, fixed-angle reflecting blocks, collectible coins, bounds, and attempt
+      limits.'
+    acceptance_criteria:
+    - Validated level data instantiates one or more required targets, simple bounce blocks, fixed-angle reflectors,
+      and collectible coins with matching Flame components.
+    - Collision tests verify expected reflected velocity within documented tolerances for normal and grazing
+      hits on both supported obstacle types.
+    - A coin can be collected only once in an attempt, each collected coin contributes exactly 10 attempt-score
+      points, and target/coin hit events are deterministic under replay.
+    - Tests verify win after all required targets, failure on timeout/out-of-bounds/destruction, and no implementation
+      of adjustable reflectors, gravity wells, black holes, anti-gravity, or player-controlled equipment.
+    depends_on:
+    - SSG-006
+    - SSG-007
+    - SSG-008
+    type: Story
+    priority: Highest
+    subtasks: []
+  - id: SSG-011
+    summary: Implement configurable scoring, stars, coin awards, and unlock rules
+    description: Add pure Dart result calculation and progression rules. Avoid inventing global balance values
+      by reading base score, time bonus, failure penalty, and star thresholds from each validated level.
+    acceptance_criteria:
+    - Tests demonstrate that configured base completion score, time bonus, collected-coin score, and failure
+      penalty produce the expected result, with every failed score floored at zero.
+    - Star evaluation uses ordered per-level thresholds and returns 0 for failure and 1-3 for qualifying wins;
+      invalid threshold ordering is rejected by level validation.
+    - A first successful completion awards the level's collected currency once, repeated wins mint no additional
+      currency from that level, and failure never deducts the saved coin balance.
+    - Winning returns authored next-node unlocks, while progression retains the maximum historical score and
+      stars rather than replacing them with a lower result.
+    - Provisional scoring values and the first-success coin policy are documented for owner review; shops,
+      inventory transactions, paid currency, ads, and subscriptions are absent.
+    depends_on:
+    - SSG-010
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-012
+    summary: Complete the in-level win, fail, and retry experience
+    description: Build the visible attempt loop around the simulation, including trajectory animation, contact
+      feedback, status overlays, retry, and return-to-map navigation.
+    acceptance_criteria:
+    - The HUD displays elapsed/remaining attempt time, targets completed, attempt score, and coins collected
+      without requiring network access.
+    - Target and coin contacts show visible feedback, with a reduced-motion mode that replaces nonessential
+      motion with a static or low-motion indication.
+    - Win and fail overlays expose accessible Retry and Return to Map actions; Retry resets transient target,
+      coin, score, time, and ball state without changing saved currency.
+    - Widget tests cover win, each supported failure reason, retry reset, return navigation, accessible labels,
+      and a small portrait viewport without clipped primary controls.
+    depends_on:
+    - SSG-008
+    - SSG-010
+    - SSG-011
+    type: Story
+    priority: Highest
+    subtasks: []
+  - id: SSG-013
+    summary: Author and validate ten progressively challenging levels
+    description: Create ten versioned local YAML levels and an authored unlock graph using only P1 mechanics.
+      Add replay evidence that each level has at least one successful launch input.
+    acceptance_criteria:
+    - Exactly ten bundled levels pass the schema and semantic validator and load without gameplay source-code
+      changes.
+    - The level set introduces launch positioning, multiple targets, bounce blocks, fixed-angle reflectors,
+      coins, and tighter limits progressively, while excluding every P2+ mechanic.
+    - Each level has a deterministic successful replay fixture that contacts all required targets and completes
+      within its configured time limit.
+    - The graph begins with level 1 unlocked, contains no dangling references or cycles that make a level unreachable,
+      and defines the next nodes unlocked by each win.
+    - Per-level scoring values and star thresholds are recorded as provisional balancing data requiring product-owner
+      review before content lock.
+    depends_on:
+    - SSG-009
+    - SSG-010
+    - SSG-011
+    type: Story
+    priority: High
+    subtasks: []
+  phase: P1
+- id: SSG-E04
+  summary: P1 Offline progression, settings, and MVP verification
+  description: Persist offline player state, expose the level map and settings experience, and verify the complete
+    vertical slice on supported platforms. This epic does not add login, cloud sync, analytics SDKs, multiplayer,
+    remote level packs, publishing, or a shop.
+  tasks:
+  - id: SSG-014
+    summary: Implement versioned local save storage and migration boundaries
+    description: Create a replaceable storage interface and local implementation for settings and progression,
+      with atomic updates and explicit save-format versioning.
+    acceptance_criteria:
+    - The pure Dart storage interface round-trips settings, unlocked node IDs, best score, best stars, coin
+      balance, and per-level first-win coin-award state.
+    - Save data contains a format version, and tests cover a migration from one older fixture plus safe handling
+      of missing, corrupt, and unsupported-version data.
+    - 'Progress updates are atomic from the domain perspective: a simulated write failure leaves the previously
+      readable save unchanged.'
+    - Repeated completion preserves maximum score/stars, never duplicates first-win currency, and never permits
+      a negative coin balance.
+    - The implementation performs no network calls and contains no account, cloud-sync, purchase, or remote-content
+      API.
+    depends_on:
+    - SSG-011
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-015
+    summary: Build the level map and accessible settings screens
+    description: Provide the portrait-first main map and settings UI with adaptive macOS behavior, displaying
+      saved progression and offering locally persisted presentation/audio preferences.
+    acceptance_criteria:
+    - The map renders all ten authored graph nodes, visibly distinguishes locked, available, and completed
+      states, shows 1-3 best stars for completed levels, and displays current coins.
+    - Selecting an available node opens its level, while locked nodes cannot start and expose an accessibility
+      label explaining their locked state.
+    - Settings persist separate music and sound-effects toggles, reduced-motion preference, and at least two
+      basic non-premium themes across application restart.
+    - Widget tests cover node states, branching graph layout, coin/star display, locked-node behavior, settings
+      persistence, accessibility labels, a small mobile viewport, and a resized macOS-style viewport.
+    - No premium theme, advertisement, purchase, subscription, shop, login, multiplayer, or download control
+      is displayed.
+    depends_on:
+    - SSG-012
+    - SSG-013
+    - SSG-014
+    type: Story
+    priority: Highest
+    subtasks: []
+  - id: SSG-016
+    summary: Verify the complete offline MVP flow and platform smoke builds
+    description: Add end-to-end coverage and record supported-platform evidence for the P1 slice without deploying
+      or publishing it.
+    acceptance_criteria:
+    - An integration test completes launch, target contact, win, progress save, application restart, map refresh,
+      and next-node unlock using deterministic input.
+    - A second integration test covers failure, retry, successful completion, first-win coin award, and a repeated
+      win that improves score without minting the same level coins again.
+    - All bundled assets validate, all replay fixtures pass, and `dart format --output=none --set-exit-if-changed
+      .`, `flutter analyze`, `flutter test`, and supported integration tests complete successfully.
+    - Android and macOS debug/profile smoke results are recorded where toolchains or devices are available;
+      iOS build/test evidence is recorded only on an available supported Mac/Xcode environment, with unavailable
+      checks explicitly noted.
+    - The verification report includes accessibility checks, compact-screen results, mouse-control results,
+      and measured frame/simulation baselines, and explicitly states that no store upload, signing, production
+      release, ads, purchases, subscriptions, multiplayer, or remote download was performed.
+    depends_on:
+    - SSG-013
+    - SSG-014
+    - SSG-015
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R01
+    summary: Make product evidence and acceptance reproducible
+    description: 'Stable plan ID — SSG-R01.
+
+      Codex-executable after human authorization. Requirements REQ-FLOW-001 REQ-FLOW-002 REQ-FLOW-003 REQ-FLOW-004
+      REQ-FLOW-005 REQ-FLOW-006 REQ-FLOW-007 REQ-PRODUCT-001 REQ-QUALITY-001 REQ-QUALITY-002 REQ-QUALITY-003.
+
+      Observed gap — SSG-20 Done while native builds, integration and owner acceptance were unavailable
+
+      Expected behavior — Repair the existing native integration harness and produce a reusable report for
+      the ten-level baseline. Report scripted input, widget-tree reload, OS relaunch and manual device evidence
+      separately.
+
+      Implementation boundary — Extend integration_test/offline_mvp_test.dart and existing scenario helpers.
+      Keep game rules and acceptance decisions out of this task. Validate retained Git/Jira/Flutter workflow
+      requirements read-only.
+
+      Prerequisites — SSG-016. Cite the approved rule examples and build or decision evidence carried into
+      this issue.'
+    acceptance_criteria:
+    - Repair the existing native integration harness and produce a reusable report for the ten-level baseline.
+      Report scripted input, widget-tree reload, OS relaunch and manual device evidence separately.
+    - Automated evidence — Cover cache initialization, a missing or inaccessible save root, preservation of
+      the original setup error, safe teardown after setup failure, and both existing offline scenarios using
+      isolated file fixtures.
+    - Verification evidence — Run the existing suite and supported native scenarios. Record unavailable environments
+      and commands. Include instructions and evidence fields for later operator use.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-016
+    type: Task
+    priority: Highest
+    subtasks: []
+  phase: P1
+- id: SSG-E05
+  summary: P1 recovery and product acceptance
+  description: 'Stable plan ID — SSG-E05.
+
+    Deliver the linked original requirements through individually reviewed PRs and owner acceptance. All items
+    start unapproved. Human gates require recorded owner evidence.'
+  phase: P1
+  tasks:
+  - id: SSG-G01
+    summary: '[HUMAN ONLY] Approve recovery presentation and scoring policy'
+    description: 'Stable plan ID — SSG-G01.
+
+      Human-only review and decision. Requirements REQ-PRODUCT-001 REQ-SCORE-002 REQ-SCORE-003 REQ-UI-005.
+      Assign to the product owner. Keep codex-ready absent. Record a signed-off outcome in Jira with the owner,
+      date, build revision, approved rule examples or observed results, and evidence. Prerequisites — SSG-R01.'
+    acceptance_criteria:
+    - Approve PD01–PD04 and PD16 with concrete visual/audio examples, completed versus attempted semantics,
+      a legacy coin policy, and numeric cases for time score, stars, best records and failure penalties. Agree
+      reference devices, novice playtest targets and the performance and accessibility acceptance matrix. Keep
+      explicit Launch and +10 per coin fixed.
+    - Record affirmative acceptance and evidence before marking the gate Done. Rejected, deferred and cancelled
+      outcomes stay blocking. Transfer applicable decision values to dependent Jira issues or versioned SSG
+      docs available in worktrees.
+    - Before authorizing a dependent issue, use the live link and owner approval checks in the import runbook.
+      The Ready and codex-ready conditions still apply to each approved executable issue.
+    depends_on:
+    - SSG-R01
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-R02
+    summary: Separate bottom-line placement, aim and explicit Launch
+    description: 'Stable plan ID — SSG-R02.
+
+      Codex-executable after human authorization. Requirements REQ-PLAY-001 REQ-PLAY-002 REQ-PLAY-003.
+
+      Observed gap — LaunchInput.end launches on drag release
+
+      Expected behavior — Let players choose a position on the authored bottom line, then aim independently.
+      Releasing a gesture never fires. The Launch control initiates one shot and current instructions describe
+      this flow on compact and desktop layouts.
+
+      Implementation boundary — Reuse LaunchSelection and the existing level view. Mark the authored bottom
+      line explicitly or validate an equivalent coordinate convention. Preserve supported legacy levels with
+      a documented compatibility path.
+
+      Prerequisites — SSG-R01, SSG-008. Cite the approved rule examples and build or decision evidence carried
+      into this issue.'
+    acceptance_criteria:
+    - Let players choose a position on the authored bottom line, then aim independently. Releasing a gesture
+      never fires. The Launch control initiates one shot and current instructions describe this flow on compact
+      and desktop layouts.
+    - Automated evidence — Cover two disjoint intervals on one bottom line, clamping and invalid/off-line positions,
+      independently changing aim and position, pointer cancel, edge controls, and repeated Launch input. Keyboard
+      and accessible actions must position, aim and launch without pointer input.
+    - Verification evidence — Demonstrate the full sequence on a 320×600 touch layout and resized desktop with
+      mouse and keyboard. Inspect on-screen instructions and the accessible names and values.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R01
+    - SSG-008
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-R03
+    summary: Restore ten-point coin scoring without losing player records
+    description: 'Stable plan ID — SSG-R03.
+
+      Codex-executable after human authorization. Requirements REQ-SCORE-001 REQ-SCORE-002 REQ-SCORE-003.
+
+      Observed gap — all ten assets configure coinPoints 25
+
+      Expected behavior — Each distinct coin adds exactly ten points in newly playable content. Correct the
+      six invalid three-star ceilings created by the rule change. Distinguish historical best scores from corrected
+      records and preserve legacy unlocks, wallet and awarded state.
+
+      Implementation boundary — Use one scoring authority for all new playable data and preserve legacy replay
+      semantics by a versioned path. Document star derivation and legacy bests. Keep the current P1 award rule
+      until a separately approved economy migration in R17; a score change never backfills currency.
+
+      Prerequisites — SSG-R01, SSG-G01, SSG-011. Cite the approved rule examples and build or decision evidence
+      carried into this issue.'
+    acceptance_criteria:
+    - Each distinct coin adds exactly ten points in newly playable content. Correct the six invalid three-star
+      ceilings created by the rule change. Distinguish historical best scores from corrected records and preserve
+      legacy unlocks, wallet and awarded state.
+    - Automated evidence — Compare identical attempts whose collected coin count differs by one. Test live
+      HUD and terminal breakdown, reject or migrate a new playable 25-point definition at the content boundary,
+      cover affected level ceilings and fresh scoring witnesses, and migrate v1–v3 saves without duplicate
+      currency.
+    - Verification evidence — Play a coin level, compare live score and result, then reopen a migrated save
+      with legacy bests. Produce candidate threshold examples for R07.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R01
+    - SSG-G01
+    - SSG-011
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-R04
+    summary: Deliver branching map, green completion and score display
+    description: 'Stable plan ID — SSG-R04.
+
+      Codex-executable after human authorization. Requirements REQ-UI-001 REQ-UI-002.
+
+      Observed gap — production campaign is linear, completion uses theme color and scores are hidden
+
+      Expected behavior — Ship a meaningful campaign fork with two playable successors, distinguish completed,
+      available and locked nodes, and show green completion, best stars and score in both basic themes. Preserve
+      access to existing campaign levels on upgrade.
+
+      Implementation boundary — Keep existing graph and level IDs. Derive new unlocks from completed predecessors
+      under the approved map rule or add an explicit migration. Reuse the existing graph renderer and authoring
+      validator.
+
+      Prerequisites — SSG-R01, SSG-015. Cite the approved rule examples and build or decision evidence carried
+      into this issue.'
+    acceptance_criteria:
+    - Ship a meaningful campaign fork with two playable successors, distinguish completed, available and locked
+      nodes, and show green completion, best stars and score in both basic themes. Preserve access to existing
+      campaign levels on upgrade.
+    - Automated evidence — Prove both successor routes from a fresh save, an upgraded save whose predecessor
+      is already complete, an unfinished predecessor that leaves the correct route locked, restart persistence
+      and accessible compact map labels.
+    - Verification evidence — Open both branches through the map and verify the prior completion and best records
+      after upgrade and restart.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R01
+    - SSG-015
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R05
+    summary: Connect music, event sounds and haptics to settings
+    description: 'Stable plan ID — SSG-R05.
+
+      Codex-executable after human authorization. Requirements REQ-UI-003 REQ-UI-006.
+
+      Observed gap — settings store music/sound booleans without playback or haptics
+
+      Expected behavior — Provide licensed music, effects and supported haptics that respond to actual launch,
+      obstacle, target, coin, win and fail events. Persist independent controls. Stop or resume output at the
+      approved lifecycle boundaries.
+
+      Implementation boundary — Expose existing resolver contacts at the authoritative fixed-step boundary
+      and retain event identity through R44/R10. Reuse the settings store with migration defaults. Rendering
+      and rebuilds do not own feedback events.
+
+      Prerequisites — SSG-R02, SSG-G01, SSG-015. Cite the approved rule examples and build or decision evidence
+      carried into this issue.'
+    acceptance_criteria:
+    - Provide licensed music, effects and supported haptics that respond to actual launch, obstacle, target,
+      coin, win and fail events. Persist independent controls. Stop or resume output at the approved lifecycle
+      boundaries.
+    - Automated evidence — Drive the production event stream and assert one output per actual event across
+      batched frames, sustained contact, a second distinct impact, rebuild, retry and pause/resume. Cover persisted
+      toggles, unsupported haptics and audio interruption.
+    - Verification evidence — Supply a native event checklist and assets for G02. Automated or simulated tests
+      exercise every event and setting, while the owner records audible and tactile results on capable devices.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R02
+    - SSG-G01
+    - SSG-015
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R06
+    summary: Improve readable gameplay and teach the launch loop
+    description: 'Stable plan ID — SSG-R06.
+
+      Codex-executable after human authorization. Requirements REQ-PLAY-007 REQ-PRODUCT-001 REQ-QUALITY-005
+      REQ-UI-005.
+
+      Observed gap — precise fixtures and primitives provide limited human guidance
+
+      Expected behavior — An optional replayable first-run tutorial teaches bottom-line position, independent
+      aim, Launch, all targets, coins and retry. Basic themes and reduced motion preserve readable controls,
+      lines, contact feedback and approved visual silhouettes.
+
+      Implementation boundary — Apply PD01/PD02 within the rendering layer. Keep simulation geometry unchanged.
+      Carry the visual direction to advanced items in R16.
+
+      Prerequisites — SSG-R02, SSG-G01. Cite the approved rule examples and build or decision evidence carried
+      into this issue.'
+    acceptance_criteria:
+    - An optional replayable first-run tutorial teaches bottom-line position, independent aim, Launch, all
+      targets, coins and retry. Basic themes and reduced motion preserve readable controls, lines, contact
+      feedback and approved visual silhouettes.
+    - Automated evidence — Cover first entry, skip, resume/reset, text scaling, screen-reader instructions,
+      keyboard-only play, reduced motion and alignment of collision shapes with presentation.
+    - Verification evidence — Provide a runnable walkthrough and compact/desktop screenshots for the novice
+      check on G02.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R02
+    - SSG-G01
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R07
+    summary: Retune the campaign through measured playtesting
+    description: 'Stable plan ID — SSG-R07.
+
+      Codex-executable after human authorization. Requirements REQ-PLAY-004 REQ-PLAY-005 REQ-PLAY-006 REQ-PLAY-007.
+
+      Observed gap — one exact witness per level does not establish discoverability
+
+      Expected behavior — Retune the ten-level recovery campaign so an early lesson launches upward from the
+      bottom toward one top target, and advanced layouts teach off-axis and multiple targets. A multi-target
+      attempt with one required target missing fails. Verify win, retry and valid one-, two- and three-star
+      routes for approved calibration fixtures.
+
+      Implementation boundary — R03 owns the minimum scoring compatibility fix. R07 owns final core balance
+      and measured content samples. Preserve original level IDs and documented save history.
+
+      Prerequisites — SSG-R02, SSG-R03, SSG-R04, SSG-R06, SSG-013. Cite the approved rule examples and build
+      or decision evidence carried into this issue.'
+    acceptance_criteria:
+    - Retune the ten-level recovery campaign so an early lesson launches upward from the bottom toward one
+      top target, and advanced layouts teach off-axis and multiple targets. A multi-target attempt with one
+      required target missing fails. Verify win, retry and valid one-, two- and three-star routes for approved
+      calibration fixtures.
+    - Automated evidence — Use public Launch and production replays at the current content version. Exercise
+      missed-target failure, retry, both fork routes, timing and nearby successful and missed shots. Supply
+      the whole ten-level witness set and star cutoffs.
+    - Verification evidence — Deliver runnable levels and a log for attempts, time and sticking points under
+      the G01 playtest criteria. The owner or named novice conducts acceptance on G02.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R02
+    - SSG-R03
+    - SSG-R04
+    - SSG-R06
+    - SSG-013
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R08
+    summary: Verify repaired core on native platforms
+    description: 'Stable plan ID — SSG-R08.
+
+      Codex-executable after human authorization. Requirements REQ-PRODUCT-002 REQ-QUALITY-003 REQ-QUALITY-005.
+
+      Observed gap — Previous debug builds and two macOS native scenarios establish a useful baseline. They
+      do not exercise the repaired behavior, OS relaunch, manual haptics, mobile devices or frame budgets.
+
+      Expected behavior — Verify repaired core inputs, accessibility, scoring and persistence on the agreed
+      platform matrix using the existing harness. Provide build and scenario artifacts for the owner’s distinct
+      process-relaunch, device and manual checks.
+
+      Implementation boundary — Reuse R01’s harness and reports. Keep physical-device, owner and assistive
+      technology observations on G02.
+
+      Prerequisites — SSG-R03, SSG-R04, SSG-R05, SSG-R07. Cite the approved rule examples and build or decision
+      evidence carried into this issue.'
+    acceptance_criteria:
+    - Verify repaired core inputs, accessibility, scoring and persistence on the agreed platform matrix using
+      the existing harness. Provide build and scenario artifacts for the owner’s distinct process-relaunch,
+      device and manual checks.
+    - Automated evidence — Cover launch/win/save/load, failure/retry, touch versus keyboard and mouse actions,
+      audiovisual toggles and reduced motion through public entry points. Run the unit, widget and replay suites.
+    - Verification evidence — Record each command, OS/device/build mode, actual result and outstanding availability.
+      Capture frame percentiles and sample duration where runner access allows. R08 supplies evidence and G02
+      decides acceptance against agreed device budgets.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R03
+    - SSG-R04
+    - SSG-R05
+    - SSG-R07
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-G02
+    summary: '[HUMAN ONLY] Accept repaired core gameplay'
+    description: 'Stable plan ID — SSG-G02.
+
+      Human-only review and decision. Requirements REQ-PLAY-001 REQ-PRODUCT-001 REQ-QUALITY-005. Assign to
+      the product owner. Keep codex-ready absent. Record a signed-off outcome in Jira with the owner, date,
+      build revision, approved rule examples or observed results, and evidence. Prerequisites — SSG-R08.'
+    acceptance_criteria:
+    - Use the G01 matrix on the exact repaired build. A novice completes the agreed tasks without fixture coordinates
+      and records attempt counts and time against agreed limits. Verify bottom-to-top play, both map routes,
+      failure/retry, all three input modes where applicable, audio and haptics on capable hardware, real OS
+      relaunch, accessibility and frame budget results. Record exclusions explicitly. Any unmet mandatory criterion
+      keeps the affected scope unaccepted.
+    - Record affirmative acceptance and evidence before marking the gate Done. Rejected, deferred and cancelled
+      outcomes stay blocking. Transfer applicable decision values to dependent Jira issues or versioned SSG
+      docs available in worktrees.
+    - Before authorizing a dependent issue, use the live link and owner approval checks in the import runbook.
+      The Ready and codex-ready conditions still apply to each approved executable issue.
+    depends_on:
+    - SSG-R08
+    type: Task
+    priority: Highest
+    subtasks: []
+- id: SSG-E06
+  summary: P2A advanced physics and ball mechanics
+  description: 'Stable plan ID — SSG-E06.
+
+    Deliver the linked original requirements through individually reviewed PRs and owner acceptance. All items
+    start unapproved. Human gates require recorded owner evidence.'
+  phase: P2
+  tasks:
+  - id: SSG-G03
+    summary: '[HUMAN ONLY] Approve physics semantics and limits'
+    description: 'Stable plan ID — SSG-G03.
+
+      Human-only review and decision. Requirements REQ-PHYS-003 REQ-PHYS-004 REQ-PHYS-007 REQ-PHYS-008. Assign
+      to the product owner. Keep codex-ready absent. Record a signed-off outcome in Jira with the owner, date,
+      build revision, approved rule examples or observed results, and evidence. Prerequisites — SSG-G02.'
+    acceptance_criteria:
+    - Approve PD05 as numeric examples for mass/impulse, gravity and repulsion, force cap, capture radius,
+      jet start/direction/fuel and continuous versus stoppable operation. Define a contact tie-break and timeout/bounds/capture
+      order, adjustable-angle operating range, supported step/velocity budgets and legacy replay tolerances
+      before engine changes.
+    - Record affirmative acceptance and evidence before marking the gate Done. Rejected, deferred and cancelled
+      outcomes stay blocking. Transfer applicable decision values to dependent Jira issues or versioned SSG
+      docs available in worktrees.
+    - Before authorizing a dependent issue, use the live link and owner approval checks in the import runbook.
+      The Ready and codex-ready conditions still apply to each approved executable issue.
+    depends_on:
+    - SSG-G02
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-R09
+    summary: Extend versioned level definitions and replay inputs
+    description: 'Stable plan ID — SSG-R09.
+
+      Codex-executable after human authorization. Requirements REQ-DESIGN-002 REQ-ECON-003 REQ-QUALITY-004.
+
+      Observed gap — schema supports only P1 entities
+
+      Expected behavior — Add versioned physics entities and timed input records for fields, holes, adjustable
+      reflectors, balls and fuel. Keep readable v1/v2 content and documented legacy replay behavior. Validate
+      the new content format and distinguish engine and rules version.
+
+      Implementation boundary — Own physical level and replay data. R43 owns economy-sensitive placement and
+      restriction policy after G05. Do not bake purchase or inventory rules into physics YAML.
+
+      Prerequisites — SSG-G03, SSG-R42, SSG-007. Cite the approved rule examples and build or decision evidence
+      carried into this issue.'
+    acceptance_criteria:
+    - Add versioned physics entities and timed input records for fields, holes, adjustable reflectors, balls
+      and fuel. Keep readable v1/v2 content and documented legacy replay behavior. Validate the new content
+      format and distinguish engine and rules version.
+    - Automated evidence — Round-trip authored advanced data and timed controls, reject invalid budgets, nonfinite
+      fields, duplicate IDs and unsupported versions, and test the shared level loader from R42 on old and
+      new definitions.
+    - Verification evidence — Open old and new fixtures through production and validate them with the CLI.
+      Show which replay contract and scoring policy applies.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-G03
+    - SSG-R42
+    - SSG-007
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R10
+    summary: Add bounded field forces and swept contacts
+    description: 'Stable plan ID — SSG-R10.
+
+      Codex-executable after human authorization. Requirements REQ-PHYS-005 REQ-PHYS-006 REQ-QUALITY-004.
+
+      Observed gap — production createLevelSimulation installs zero-force behavior and point contacts
+
+      Expected behavior — Production sessions apply approved attractive and repulsive fields with finite caps
+      and softening. Attraction bends the path toward a field and repulsion bends it away across tested input
+      ranges.
+
+      Implementation boundary — Use the existing force hook and the contact behavior proven in R44. Match the
+      star/planet presentation convention agreed in G03/G04.
+
+      Prerequisites — SSG-R44, SSG-005. Cite the approved rule examples and build or decision evidence carried
+      into this issue.'
+    acceptance_criteria:
+    - Production sessions apply approved attractive and repulsive fields with finite caps and softening. Attraction
+      bends the path toward a field and repulsion bends it away across tested input ranges.
+    - Automated evidence — Cover near-zero distance, overlapping/cancelling fields, fixed-step batching equivalence,
+      single-direction numerical examples, field/solid interaction and 10,000 finite steps. Retain versioned
+      replays and feedback events.
+    - Verification evidence — Use an authored fixture with visible attracting and repelling sources and report
+      force traces against G03 values.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R44
+    - SSG-005
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R11
+    summary: Add black-hole attraction and capture
+    description: 'Stable plan ID — SSG-R11.
+
+      Codex-executable after human authorization. Requirements REQ-PHYS-004.
+
+      Observed gap — no hazard implementation
+
+      Expected behavior — Black-hole field curves approach and captures at approved radius. Capture ends attempt
+      once and respects documented target/capture precedence.
+
+      Architecture — Extend existing pure Dart domain, versioned YAML and transactional SaveStorage boundaries.
+      Preserve old assets and v1/v2/v3 player saves with migration fixtures. One reviewed PR. Owner-approved
+      decision values and fixtures must be copied into this issue or versioned SSG docs before Ready.
+
+      Prerequisites — SSG-R10
+
+      Product decision — Use original requirements and existing compatible behavior.
+
+      Scope boundary — only the behavior and verification specified here. External service and spending authorization
+      is supplied by a dedicated owner gate where applicable.'
+    acceptance_criteria:
+    - Black-hole field curves approach and captures at approved radius. Capture ends attempt once and respects
+      documented target/capture precedence.
+    - Automated verification must cover inside/outside boundary, crossing sweep, coincident target, retries,
+      bounded field.
+    - Runtime verification must record play near miss and capture and inspect fail feedback.
+    - Existing asset/replay and save migration suites pass, or each intended outcome change has a reviewed
+      fixture and migration rationale. Record command, platform, revision and actual result.
+    depends_on:
+    - SSG-R10
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R12
+    summary: Add adjustable reflector control
+    description: 'Stable plan ID — SSG-R12.
+
+      Codex-executable after human authorization. Requirements REQ-PHYS-001 REQ-PHYS-002 REQ-PHYS-003.
+
+      Observed gap — only fixed authored endpoints
+
+      Expected behavior — An authored adjustable reflector can be rotated through the approved prelaunch range
+      by pointer or numeric and keyboard controls. Collision and rendered angles agree and adjustment locks
+      after Launch.
+
+      Implementation boundary — Reuse existing static-surface geometry for the authored fixture. R43 and R20
+      own actual equipment eligibility, positioning and stock.
+
+      Prerequisites — SSG-R09, SSG-R44, SSG-R02. Cite the approved rule examples and build or decision evidence
+      carried into this issue.'
+    acceptance_criteria:
+    - An authored adjustable reflector can be rotated through the approved prelaunch range by pointer or numeric
+      and keyboard controls. Collision and rendered angles agree and adjustment locks after Launch.
+    - Automated evidence — Exercise range endpoints and angle wrapping, normal/grazing reflection, pointer
+      and keyboard changes, and rejected post-launch edits.
+    - Verification evidence — Rotate and launch an authored reflector fixture at several distinct angles on
+      mobile-size and desktop layouts.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R09
+    - SSG-R44
+    - SSG-R02
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R13
+    summary: Add normal, light and heavy ball profiles
+    description: 'Stable plan ID — SSG-R13.
+
+      Codex-executable after human authorization. Requirements REQ-PHYS-007.
+
+      Observed gap — mass exists but no selectable profiles
+
+      Expected behavior — Normal, light and heavy profiles have ordered masses and approved impulse/field behavior
+      in production authored fixtures. Bounded velocities and the legacy default are maintained.
+
+      Implementation boundary — Ship playable authored/test configurations. Owned selection, inventory persistence
+      and equip UI belong to R20.
+
+      Prerequisites — SSG-R10. Cite the approved rule examples and build or decision evidence carried into
+      this issue.'
+    acceptance_criteria:
+    - Normal, light and heavy profiles have ordered masses and approved impulse/field behavior in production
+      authored fixtures. Bounded velocities and the legacy default are maintained.
+    - Automated evidence — Assert numeric masses and outcome differences from G03, compare same-input field
+      and launch cases, and verify backward-compatible profile parsing.
+    - Verification evidence — Play the same authored field scenario with all three profiles and compare measurable
+      trajectory differences.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R10
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R14
+    summary: Add continuous light and strong jet balls
+    description: 'Stable plan ID — SSG-R14.
+
+      Codex-executable after human authorization. Requirements REQ-PHYS-008 REQ-PHYS-009.
+
+      Observed gap — no thrust or fuel
+
+      Expected behavior — Continuous light and strong jets exhibit approved acceleration and fuel duration.
+      The strong jet accelerates more and lasts longer. Once activated each runs until exhaustion.
+
+      Implementation boundary — Use the timed event contract in R09. R15 extends the contract for stoppable
+      controls.
+
+      Prerequisites — SSG-R13. Cite the approved rule examples and build or decision evidence carried into
+      this issue.'
+    acceptance_criteria:
+    - Continuous light and strong jets exhibit approved acceleration and fuel duration. The strong jet accelerates
+      more and lasts longer. Once activated each runs until exhaustion.
+    - Automated evidence — Verify the fixed-step activation and exhaustion boundaries, rejected duplicate or
+      premature stop, retry reset and equal replay results across input batching.
+    - Verification evidence — Show speed and fuel traces for both variants through the production game.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R13
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R15
+    summary: Add stoppable light and strong jet controls
+    description: 'Stable plan ID — SSG-R15.
+
+      Codex-executable after human authorization. Requirements REQ-PHYS-010 REQ-PHYS-011.
+
+      Observed gap — no during-flight controls
+
+      Expected behavior — Stoppable light and strong jets can toggle using accessible controls during flight.
+      Burn fuel only on active steps and reject restart after exhaustion. The light and strong profiles retain
+      their approved relative effects.
+
+      Implementation boundary — Editor parity belongs to R27. Owned equipping belongs to R20.
+
+      Prerequisites — SSG-R14. Cite the approved rule examples and build or decision evidence carried into
+      this issue.'
+    acceptance_criteria:
+    - Stoppable light and strong jets can toggle using accessible controls during flight. Burn fuel only on
+      active steps and reject restart after exhaustion. The light and strong profiles retain their approved
+      relative effects.
+    - Automated evidence — Verify toggle boundaries, active fuel time, pause/resume, exhaustion and deterministic
+      timed replay across update cadence in the game and domain harness.
+    - Verification evidence — Play and toggle both profiles with touch and keyboard controls.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R14
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R16
+    summary: Author advanced tutorials and physics baselines
+    description: 'Stable plan ID — SSG-R16.
+
+      Codex-executable after human authorization. Requirements REQ-PLAY-005 REQ-PLAY-007 REQ-PRODUCT-001 REQ-QUALITY-004.
+
+      Observed gap — no advanced playable content
+
+      Expected behavior — Expose advanced lessons on an actual player-facing route after the P1 campaign and
+      preserve the original ten level/save identities. Lessons cover approved field visuals, capture, both
+      reflector types and angle control, and all seven ball profiles with in-level instruction and a validated
+      win witness.
+
+      Implementation boundary — Use the bundled content adapter and the approved optional 3D style for new
+      entities. G04 measures the perceived difficulty and usability.
+
+      Prerequisites — SSG-R11, SSG-R12, SSG-R15, SSG-R07, SSG-R42. Cite the approved rule examples and build
+      or decision evidence carried into this issue.'
+    acceptance_criteria:
+    - Expose advanced lessons on an actual player-facing route after the P1 campaign and preserve the original
+      ten level/save identities. Lessons cover approved field visuals, capture, both reflector types and angle
+      control, and all seven ball profiles with in-level instruction and a validated win witness.
+    - Automated evidence — Start fresh and from an upgraded completed save, enter each lesson through production
+      map navigation, check associated unlocks and save keys, and retain a versioned ten-level P1 baseline
+      fixture independent of the growing catalogue.
+    - Verification evidence — Provide an owner-runnable campaign build, lesson access guide, worst-case scene
+      profile and replay evidence.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R11
+    - SSG-R12
+    - SSG-R15
+    - SSG-R07
+    - SSG-R42
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-G04
+    summary: '[HUMAN ONLY] Accept advanced physics and controls'
+    description: 'Stable plan ID — SSG-G04.
+
+      Human-only review and decision. Requirements REQ-PHYS-003 REQ-PHYS-004 REQ-PHYS-011. Assign to the product
+      owner. Keep codex-ready absent. Record a signed-off outcome in Jira with the owner, date, build revision,
+      approved rule examples or observed results, and evidence. Prerequisites — SSG-R16.'
+    acceptance_criteria:
+    - Reach each new lesson from the map on fresh and compatible upgraded data. Verify field direction and
+      recognizable appearance, hole contact and failure, numeric mass differences, adjustable angles and both
+      thrust families. Compare actual input and frame evidence with G03’s limits.
+    - Record affirmative acceptance and evidence before marking the gate Done. Rejected, deferred and cancelled
+      outcomes stay blocking. Transfer applicable decision values to dependent Jira issues or versioned SSG
+      docs available in worktrees.
+    - Before authorizing a dependent issue, use the live link and owner approval checks in the import runbook.
+      The Ready and codex-ready conditions still apply to each approved executable issue.
+    depends_on:
+    - SSG-R16
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-R42
+    summary: Share validated content loading across game and tools
+    description: 'Stable plan ID — SSG-R42.
+
+      Codex-executable after human authorization. Requirements REQ-DESIGN-001 REQ-DESIGN-002 REQ-DESIGN-006
+      REQ-PRODUCT-003.
+
+      Observed gap — The app uses a fixed bundle manifest and the game view reloads a path, with no shared
+      load seam for authoring or packs.
+
+      Expected behavior — Introduce a reusable validated content source with the bundled campaign as the first
+      adapter. Game navigation and game view consume the same validated definition. Use a local fixture adapter
+      to prove a level can open through normal game navigation outside the hard-coded bundle.
+
+      Implementation boundary — Small data/UI boundary only. Keep the existing parser and game domain. No remote
+      fetching or pack installation in this ticket.
+
+      Prerequisites — SSG-G02, SSG-007. Cite the approved rule examples and build or decision evidence carried
+      into this issue.'
+    acceptance_criteria:
+    - Introduce a reusable validated content source with the bundled campaign as the first adapter. Game navigation
+      and game view consume the same validated definition. Use a local fixture adapter to prove a level can
+      open through normal game navigation outside the hard-coded bundle.
+    - Automated evidence — Validate loaded/rejected bundle and local fixtures, duplicate identity handling,
+      stable graph/level keys, missing files, friendly errors and continued original map/save behavior.
+    - Verification evidence — Open an existing level and an external local fixture through the same game loading
+      path. Verify old progress is still keyed to the correct level.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-G02
+    - SSG-007
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R44
+    summary: Prove and address high-speed contact limits
+    description: 'Stable plan ID — SSG-R44.
+
+      Codex-executable after human authorization. Requirements REQ-PHYS-001 REQ-PHYS-002 REQ-PLAY-005 REQ-QUALITY-004.
+
+      Observed gap — Discrete overlap checks can miss contacts under new speed/force bounds. Existing shipped-level
+      evidence does not establish this failure.
+
+      Expected behavior — Demonstrate a fast-contact failure at an approved advanced bound, then implement
+      the smallest contact-resolution change that admits reliable advanced contacts and preserves the documented
+      legacy behavior.
+
+      Implementation boundary — Test bounded substeps or swept resolution against G03 before selecting one.
+      Preserve P1 behavior by version where needed. R10 owns field composition.
+
+      Prerequisites — SSG-R09, SSG-006, SSG-R05. Cite the approved rule examples and build or decision evidence
+      carried into this issue.'
+    acceptance_criteria:
+    - Demonstrate a fast-contact failure at an approved advanced bound, then implement the smallest contact-resolution
+      change that admits reliable advanced contacts and preserves the documented legacy behavior.
+    - Automated evidence — Cover thin and grazing crossings, multiple contacts in a step, target/coin order,
+      bounds/timeout/capture tie cases, fixed-step batching, unchanged legacy fixtures and retained event identity.
+      Compare step counts, scores and transitions against the versioned compatibility contract.
+    - Verification evidence — Provide before/after production traces and measured solver costs for G04. Record
+      any owner-approved replay divergence individually.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R09
+    - SSG-006
+    - SSG-R05
+    type: Task
+    priority: High
+    subtasks: []
+- id: SSG-E07
+  summary: P2B progression, earned economy and equipment
+  description: 'Stable plan ID — SSG-E07.
+
+    Deliver the linked original requirements through individually reviewed PRs and owner acceptance. All items
+    start unapproved. Human gates require recorded owner evidence.'
+  phase: P2
+  tasks:
+  - id: SSG-G05
+    summary: '[HUMAN ONLY] Approve economy, XP, items and card rules'
+    description: 'Stable plan ID — SSG-G05.
+
+      Human-only review and decision. Requirements REQ-CARD-006 REQ-ECON-004 REQ-ECON-005 REQ-SCORE-004. Assign
+      to the product owner. Keep codex-ready absent. Record a signed-off outcome in Jira with the owner, date,
+      build revision, approved rule examples or observed results, and evidence. Prerequisites — SSG-G02.'
+    acceptance_criteria:
+    - Approve PD03 and PD06–PD11 together with PD17. Supply numeric, score-derived XP rules and penalty examples,
+      a stage-by-stage earned coin budget and prices, routes to all eligible catalogue families and both sequential
+      slots from a fresh save and a completed zero-award save. Decide exact temporary limits, life, free seasonal
+      acquisition, refund and operation recovery rules. Explicitly defer any unspecified item.
+    - Record affirmative acceptance and evidence before marking the gate Done. Rejected, deferred and cancelled
+      outcomes stay blocking. Transfer applicable decision values to dependent Jira issues or versioned SSG
+      docs available in worktrees.
+    - Before authorizing a dependent issue, use the live link and owner approval checks in the import runbook.
+      The Ready and codex-ready conditions still apply to each approved executable issue.
+    depends_on:
+    - SSG-G02
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-R17
+    summary: Add compatible transactional player and inventory state
+    description: 'Stable plan ID — SSG-R17.
+
+      Codex-executable after human authorization. Requirements REQ-ECON-001 REQ-ECON-003 REQ-SCORE-004.
+
+      Observed gap — save contains wallet and per-level records only
+
+      Expected behavior — Migrate v1–v3 state into the transaction model with stable attempt and purchase identities.
+      Preserve balance, recorded stars, unlocks and first-win information. Apply the approved legacy earning
+      policy from G05 without guessing previously collected coin IDs.
+
+      Implementation boundary — One durable transaction owner for wallet, inventory, XP, reservation and attempt
+      settlement. Define prelaunch reserve → launch → settle/abandon transitions with explicit crash recovery
+      and retry identity.
+
+      Prerequisites — SSG-G05, SSG-014. Cite the approved rule examples and build or decision evidence carried
+      into this issue.'
+    acceptance_criteria:
+    - Migrate v1–v3 state into the transaction model with stable attempt and purchase identities. Preserve
+      balance, recorded stars, unlocks and first-win information. Apply the approved legacy earning policy
+      from G05 without guessing previously collected coin IDs.
+    - Automated evidence — Round-trip old, current, corrupt and unsupported saves. Test migrated completed
+      zero-award and full-wallet fixtures, concurrent transforms, duplicate replays, interrupts before/after
+      a write, and idempotent recovery.
+    - Verification evidence — Show an upgraded save and recovery after interrupted transaction without losing
+      acknowledged mutations or multiplying rewards.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-G05
+    - SSG-014
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R18
+    summary: Implement XP thresholds and failure penalties
+    description: 'Stable plan ID — SSG-R18.
+
+      Codex-executable after human authorization. Requirements REQ-SCORE-003 REQ-SCORE-004.
+
+      Observed gap — per-attempt score substitutes for player leveling
+
+      Expected behavior — Convert eligible attempt scores to XP with the G05 formula. On threshold crossing,
+      increment player level and subtract the threshold, handling multiple crossings. Show player level, remaining
+      XP, next threshold and the effect of an approved failed attempt separately from campaign map and coin
+      balance.
+
+      Implementation boundary — Reuse the R17 transaction boundary. Historical best scores are not new XP unless
+      the owner explicitly approves migration credit.
+
+      Prerequisites — SSG-R17. Cite the approved rule examples and build or decision evidence carried into
+      this issue.'
+    acceptance_criteria:
+    - Convert eligible attempt scores to XP with the G05 formula. On threshold crossing, increment player level
+      and subtract the threshold, handling multiple crossings. Show player level, remaining XP, next threshold
+      and the effect of an approved failed attempt separately from campaign map and coin balance.
+    - Automated evidence — Check scores just below, at and above threshold, repeated submissions, score-based
+      failure penalties, simultaneous crossings and safe floor. Assert visible XP/balance/bests are independently
+      correct after restart.
+    - Verification evidence — Play a scored win and a scored failure, restart, and inspect visible XP, next
+      level and unaffected wallet and best records.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R17
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R19
+    summary: Build earned-coin shop before level entry
+    description: 'Stable plan ID — SSG-R19.
+
+      Codex-executable after human authorization. Requirements REQ-ECON-001 REQ-ECON-002 REQ-ECON-003.
+
+      Observed gap — no catalog/shop/inventory UI
+
+      Expected behavior — Expose an earned-coin shop before Launch. The G05 catalogue lists each purchasable
+      bounce block, fixed and adjustable reflector, black hole, gravity and repulsion source, light/heavy and
+      four jet ball variants, counter cards and approved life items with any explicit exception. Show prices,
+      eligibility and resulting balance.
+
+      Implementation boundary — Use the shared eligibility evaluator and transactional ledger. No financial
+      or online integration.
+
+      Prerequisites — SSG-R17, SSG-R18, SSG-R43. Cite the approved rule examples and build or decision evidence
+      carried into this issue.'
+    acceptance_criteria:
+    - Expose an earned-coin shop before Launch. The G05 catalogue lists each purchasable bounce block, fixed
+      and adjustable reflector, black hole, gravity and repulsion source, light/heavy and four jet ball variants,
+      counter cards and approved life items with any explicit exception. Show prices, eligibility and resulting
+      balance.
+    - Automated evidence — Verify catalogue completeness against the approved matrix, exact/failing affordability,
+      restrictions, duplicate purchase and failed-write rollback. Each listed item can be obtained by the approved
+      route.
+    - Verification evidence — Buy a real item through pre-level flow after earning coins. Reopen the app and
+      inspect stock, receipt and balance.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R17
+    - SSG-R18
+    - SSG-R43
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R20
+    summary: Enable equipment selection and prelaunch placement
+    description: 'Stable plan ID — SSG-R20.
+
+      Codex-executable after human authorization. Requirements REQ-ECON-003 REQ-PHYS-003.
+
+      Observed gap — no owned equipment placement
+
+      Expected behavior — Equip owned balls and place permitted devices before Launch. Selection and placement
+      use the same loadout authorization for controller, game and replay. Show why unavailable placement or
+      inventory is rejected.
+
+      Implementation boundary — Reserve and settle through R17 using one durable attempt ID. R21 supplies actual
+      card purchase/activation and sequential slots.
+
+      Prerequisites — SSG-R19, SSG-G04, SSG-R43. Cite the approved rule examples and build or decision evidence
+      carried into this issue.'
+    acceptance_criteria:
+    - Equip owned balls and place permitted devices before Launch. Selection and placement use the same loadout
+      authorization for controller, game and replay. Show why unavailable placement or inventory is rejected.
+    - Automated evidence — Cover each equipment family, geometry overlap and bounds, stock limits, eligible
+      waiver fixture, compatible saved selection, abandonment, relaunch after process kill and replay of the
+      exact validated placement.
+    - Verification evidence — Buy and place an obstacle or field, select an owned ball, launch, retry and abandon,
+      then inspect stock and recovery.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R19
+    - SSG-G04
+    - SSG-R43
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R21
+    summary: Add restrictions, counter cards and permanent slots
+    description: 'Stable plan ID — SSG-R21.
+
+      Codex-executable after human authorization. Requirements REQ-CARD-001 REQ-CARD-002 REQ-CARD-003 REQ-CARD-004
+      REQ-CARD-005.
+
+      Observed gap — no card rules or slot state
+
+      Expected behavior — Apply a counter card only to an eligible prohibition, using the shared evaluator
+      and actual UI. Display why a slot is locked, unlock in order with player level and earned coins, and
+      enforce at most two permanent slots and the approved usage limit across retries.
+
+      Implementation boundary — Do not duplicate loadout rules in widgets. Card effects and costs use the R17
+      transaction model and the R43 contract.
+
+      Prerequisites — SSG-R20, SSG-R18. Cite the approved rule examples and build or decision evidence carried
+      into this issue.'
+    acceptance_criteria:
+    - Apply a counter card only to an eligible prohibition, using the shared evaluator and actual UI. Display
+      why a slot is locked, unlock in order with player level and earned coins, and enforce at most two permanent
+      slots and the approved usage limit across retries.
+    - Automated evidence — Cover ineligible/eligible bans, counter purchase/consumption, simultaneous and duplicate
+      spend, level and cost thresholds, third-slot rejection and repeat attempts with the approved per-game
+      semantics.
+    - Verification evidence — Earn coins and XP, buy and apply a counter card on a restricted level, unlock
+      both slots and verify persistence.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R20
+    - SSG-R18
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R22
+    summary: Add rare temporary card capacity effects
+    description: 'Stable plan ID — SSG-R22.
+
+      Codex-executable after human authorization. Requirements REQ-CARD-006.
+
+      Observed gap — no timed effects
+
+      Expected behavior — Acquire the approved rare temporary-capacity item through its real reward/catalogue
+      path. Apply one or two extra slots for the approved duration. Display cap and expiry while preserving
+      the two-slot permanent maximum.
+
+      Implementation boundary — Define behavior at prelaunch and active retry boundaries per G05. Temporary
+      capacity cannot permanently unlock a slot.
+
+      Prerequisites — SSG-R21, SSG-R24. Cite the approved rule examples and build or decision evidence carried
+      into this issue.'
+    acceptance_criteria:
+    - Acquire the approved rare temporary-capacity item through its real reward/catalogue path. Apply one or
+      two extra slots for the approved duration. Display cap and expiry while preserving the two-slot permanent
+      maximum.
+    - Automated evidence — Check acquisition, exact expiry, suspension, reboot, clock rollback, stacking/cap,
+      slot reservation expiring before Launch, and in-flight policy.
+    - Verification evidence — Earn/claim the temporary item through its intended path, use it on an eligible
+      game and observe capacity before and after restart and expiry.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R21
+    - SSG-R24
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R23
+    summary: Add approved life items and retry semantics
+    description: 'Stable plan ID — SSG-R23.
+
+      Codex-executable after human authorization. Requirements REQ-ECON-004.
+
+      Observed gap — life meaning unspecified and implementation absent
+
+      Expected behavior — Make the approved life item discoverable and obtainable, then consume it exactly
+      once in the approved retry/entry behavior. Preserve the agreed basic retry access policy.
+
+      Implementation boundary — Extend the existing production path and retain supported saves and content.
+
+      Prerequisites — SSG-R19, SSG-G05. Cite the approved rule examples and build or decision evidence carried
+      into this issue.'
+    acceptance_criteria:
+    - Make the approved life item discoverable and obtainable, then consume it exactly once in the approved
+      retry/entry behavior. Preserve the agreed basic retry access policy.
+    - Automated evidence — Cover genuine acquisition, empty stock, duplicate retry, dismissal, restart and
+      write failure.
+    - Verification evidence — Acquire a life through normal play and demonstrate its use and persistent accounting.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R19
+    - SSG-G05
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R24
+    summary: Add free seasonal rewards and mystery boxes
+    description: 'Stable plan ID — SSG-R24.
+
+      Codex-executable after human authorization. Requirements REQ-ECON-005 REQ-ECON-006.
+
+      Observed gap — no event/reward service
+
+      Expected behavior — Deliver free seasonal rarity and random-item boxes through the encounter or claim
+      route approved by G05. Display eligibility and contents. A completed eligible open grants its results
+      exactly once.
+
+      Implementation boundary — Do not connect free box settlement to purchases. Any commercial wrapper is
+      a later authorized task.
+
+      Prerequisites — SSG-R17, SSG-G05. Cite the approved rule examples and build or decision evidence carried
+      into this issue.'
+    acceptance_criteria:
+    - Deliver free seasonal rarity and random-item boxes through the encounter or claim route approved by G05.
+      Display eligibility and contents. A completed eligible open grants its results exactly once.
+    - Automated evidence — Cover dates, repeat claims/opening, simulated clock change, weighted outcomes and
+      interrupted settlement. Seeded fixtures cover the real reward flow, including the approved source for
+      the temporary slot item if supplied by a box.
+    - Verification evidence — Open a free box offline and verify contents after restart. Keep any undefined
+      other items recorded as decisions.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R17
+    - SSG-G05
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R25
+    summary: Verify integrated economy and complete offline play
+    description: 'Stable plan ID — SSG-R25.
+
+      Codex-executable after human authorization. Requirements REQ-CARD-006 REQ-ECON-003 REQ-QUALITY-003 REQ-SCORE-004.
+
+      Observed gap — no integrated progression/equipment evidence
+
+      Expected behavior — Verify an unseeded fresh save and a legitimately completed zero-award legacy save
+      can earn, level, purchase, equip, overcome an eligible prohibition and unlock both permanent slots without
+      a paid prerequisite. Exercise temporary cards, lives and free rewards.
+
+      Implementation boundary — Use normal acquisition routes and production fixtures. Keep operational approval
+      and actual playtest on G06.
+
+      Prerequisites — SSG-R18, SSG-R20, SSG-R21, SSG-R22, SSG-R23, SSG-R24. Cite the approved rule examples
+      and build or decision evidence carried into this issue.'
+    acceptance_criteria:
+    - Verify an unseeded fresh save and a legitimately completed zero-award legacy save can earn, level, purchase,
+      equip, overcome an eligible prohibition and unlock both permanent slots without a paid prerequisite.
+      Exercise temporary cards, lives and free rewards.
+    - Automated evidence — Drive game/map/shop through public entry points with real save files. Cover accounting
+      under retry, expiry, process kill and recovery, tested catalogue eligibility for each family, and a cold
+      offline startup.
+    - Verification evidence — Provide native build/test evidence and owner-ready scripts. Include the required
+      legitimate old save with no funds. G06 verifies live device evidence.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R18
+    - SSG-R20
+    - SSG-R21
+    - SSG-R22
+    - SSG-R23
+    - SSG-R24
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-G06
+    summary: '[HUMAN ONLY] Accept complete offline game and economy'
+    description: 'Stable plan ID — SSG-G06.
+
+      Human-only review and decision. Requirements REQ-ECON-003 REQ-PRODUCT-001 REQ-SCORE-004. Assign to the
+      product owner. Keep codex-ready absent. Record a signed-off outcome in Jira with the owner, date, build
+      revision, approved rule examples or observed results, and evidence. Prerequisites — SSG-R25.'
+    acceptance_criteria:
+    - On the accepted platforms complete the fresh and completed-zero-award upgrade flows without seeding coins,
+      stock or XP. Confirm level display, shop, equipment and both slot purchases, counter limits, expiry,
+      life and seasonal reward. Kill/reopen the app offline and verify wallet, XP, bests and ownership. Record
+      expected and observed totals and dispositions for failed or unavailable checks.
+    - Record affirmative acceptance and evidence before marking the gate Done. Rejected, deferred and cancelled
+      outcomes stay blocking. Transfer applicable decision values to dependent Jira issues or versioned SSG
+      docs available in worktrees.
+    - Before authorizing a dependent issue, use the live link and owner approval checks in the import runbook.
+      The Ready and codex-ready conditions still apply to each approved executable issue.
+    depends_on:
+    - SSG-R25
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-R43
+    summary: Share level restrictions and loadout validation
+    description: 'Stable plan ID — SSG-R43.
+
+      Codex-executable after human authorization. Requirements REQ-CARD-001 REQ-CARD-002 REQ-DESIGN-002 REQ-ECON-003.
+
+      Observed gap — Requirements are spread over shop, equipment, cards and editor tickets with no shared
+      decision contract.
+
+      Expected behavior — Define and implement shared level-loadout validation for permitted ball, obstacle
+      and card types, placement bounds, limits and eligible counter waivers. Supply actionable reasons to game,
+      shop and editor callers.
+
+      Implementation boundary — Pure rule and schema layer. R17 owns mutations. R19–R21 own surfaces and transactions.
+
+      Prerequisites — SSG-G05, SSG-R09. Cite the approved rule examples and build or decision evidence carried
+      into this issue.'
+    acceptance_criteria:
+    - Define and implement shared level-loadout validation for permitted ball, obstacle and card types, placement
+      bounds, limits and eligible counter waivers. Supply actionable reasons to game, shop and editor callers.
+    - Automated evidence — Use common fixtures for allowed/blocked stock, overlap, duplicate or excessive placement,
+      counters and versioned policy defaults. Reject an impossible witness before simulation.
+    - Verification evidence — Run the same level/loadout policy fixture from gameplay and authoring entry points
+      or the shared harness before the corresponding UI lands.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-G05
+    - SSG-R09
+    type: Task
+    priority: High
+    subtasks: []
+- id: SSG-E08
+  summary: P2C level designer and content production
+  description: 'Stable plan ID — SSG-E08.
+
+    Deliver the linked original requirements through individually reviewed PRs and owner acceptance. All items
+    start unapproved. Human gates require recorded owner evidence.'
+  phase: P2
+  tasks:
+  - id: SSG-R26
+    summary: Build desktop GUI authoring and validated save/export
+    description: 'Stable plan ID — SSG-R26.
+
+      Codex-executable after human authorization. Requirements REQ-DESIGN-001 REQ-DESIGN-002.
+
+      Observed gap — only YAML CLI validator exists
+
+      Expected behavior — Provide a desktop GUI for creating and editing validated levels and branch links,
+      with category metadata, manual authoring, undo/redo, diagnostics and atomic export.
+
+      Implementation boundary — Use shared level/content validators. Basic editor work does not require G04
+      playtest. R27 handles interactive parity on approved mechanics.
+
+      Prerequisites — SSG-R42, SSG-R09, SSG-R43. Cite the approved rule examples and build or decision evidence
+      carried into this issue.'
+    acceptance_criteria:
+    - Provide a desktop GUI for creating and editing validated levels and branch links, with category metadata,
+      manual authoring, undo/redo, diagnostics and atomic export.
+    - Automated evidence — Round-trip all supported fields and graph links, reject missing/ambiguous references
+      and invalid geometry, and preserve files on cancellation or save failure.
+    - Verification evidence — Export a manual level and branching manifest and load the artifact through R42’s
+      production content adapter without editing source.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R42
+    - SSG-R09
+    - SSG-R43
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R27
+    summary: Share interactive playtesting and timed replays
+    description: 'Stable plan ID — SSG-R27.
+
+      Codex-executable after human authorization. Requirements REQ-DESIGN-002 REQ-DESIGN-005 REQ-QUALITY-004.
+
+      Observed gap — no editor or shared advanced playtest
+
+      Expected behavior — Playtest an exported definition through production rules and record a complete versioned
+      replay, with declared initial stock, placement, counter policy and integer-step input timing. The same
+      artifact opens in the game and the editor.
+
+      Implementation boundary — Share simulation and loadout rules. The designer uses an explicit stock fixture,
+      with no writes to the player’s real inventory.
+
+      Prerequisites — SSG-R26, SSG-R15, SSG-R21, SSG-G04. Cite the approved rule examples and build or decision
+      evidence carried into this issue.'
+    acceptance_criteria:
+    - Playtest an exported definition through production rules and record a complete versioned replay, with
+      declared initial stock, placement, counter policy and integer-step input timing. The same artifact opens
+      in the game and the editor.
+    - Automated evidence — Prove parity on legacy and advanced examples and reject a witness that uses a forbidden
+      or unavailable setup. Compare target/contact outcome, terminal reason, score and fuel state.
+    - Verification evidence — Edit, export and play the same artifact through both entry points and compare
+      outcomes.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R26
+    - SSG-R15
+    - SSG-R21
+    - SSG-G04
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R28
+    summary: Add bounded solvability search with replay witnesses
+    description: 'Stable plan ID — SSG-R28.
+
+      Codex-executable after human authorization. Requirements REQ-DESIGN-005.
+
+      Observed gap — handwritten witnesses provide no author search
+
+      Expected behavior — Run bounded, cancellable solvability search. Distinguish default-loadout wins from
+      equipment-assisted wins and record the allowed stock, controls and exact content/engine/rules versions
+      in each witness. Report unknown within budget when no witness is found.
+
+      Implementation boundary — Extend the existing production path and retain supported saves and content.
+
+      Prerequisites — SSG-R27. Cite the approved rule examples and build or decision evidence carried into
+      this issue.'
+    acceptance_criteria:
+    - Run bounded, cancellable solvability search. Distinguish default-loadout wins from equipment-assisted
+      wins and record the allowed stock, controls and exact content/engine/rules versions in each witness.
+      Report unknown within budget when no witness is found.
+    - Automated evidence — Revalidate search results through game loading and shared eligibility. Reject wrong
+      inventory, inadmissible angles or controls, and incompatible versions. Exercise reproducible seeds, bounded
+      memory/time and the owner-agreed cancel latency.
+    - Verification evidence — Search a known winner, a result with approved assistance and a case that exhausts
+      its budget. Open the witnesses via the game and editor.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R27
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R29
+    summary: Generate levels from parameters and classify difficulty
+    description: 'Stable plan ID — SSG-R29.
+
+      Codex-executable after human authorization. Requirements REQ-DESIGN-003 REQ-DESIGN-004.
+
+      Observed gap — no parameter generator or evaluated categories
+
+      Expected behavior — Generate candidates across approved mechanic sets, difficulty bands and parameter
+      ranges. Publish category metadata and solver evidence and allow an author to override an estimated difficulty.
+
+      Implementation boundary — Extend the existing production path and retain supported saves and content.
+
+      Prerequisites — SSG-R28. Cite the approved rule examples and build or decision evidence carried into
+      this issue.'
+    acceptance_criteria:
+    - Generate candidates across approved mechanic sets, difficulty bands and parameter ranges. Publish category
+      metadata and solver evidence and allow an author to override an estimated difficulty.
+    - Automated evidence — Exercise multiple approved seed/option combinations, reject duplicate or invalid
+      candidates, enforce job/cancel budgets and validate every exported witness.
+    - Verification evidence — Provide representative samples per published band with seed, parameter coverage,
+      budgets, rejection counts and author override. G07 records ordinary-play difficulty evidence.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R28
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R30
+    summary: Package validated content for local release handoff
+    description: 'Stable plan ID — SSG-R30.
+
+      Codex-executable after human authorization. Requirements REQ-DESIGN-006 REQ-RELEASE-001.
+
+      Observed gap — bundled assets have no pack export
+
+      Expected behavior — Export an authored or generated pack with manifest, stable graph/level IDs, hashes,
+      versions and replay evidence. Validate and install it through the actual local player content path and
+      include a repeatable release handoff.
+
+      Implementation boundary — Own manifest packaging and local install. R42 supplies the loading seam. Remote
+      transfer and entitlements belong to R36.
+
+      Prerequisites — SSG-R29, SSG-R42. Cite the approved rule examples and build or decision evidence carried
+      into this issue.'
+    acceptance_criteria:
+    - Export an authored or generated pack with manifest, stable graph/level IDs, hashes, versions and replay
+      evidence. Validate and install it through the actual local player content path and include a repeatable
+      release handoff.
+    - Automated evidence — Exercise tampered or incompatible packs, duplicate identities, old progress, interrupted
+      import, rollback, and a visible map entry opening from the imported artifact.
+    - Verification evidence — Export a pack in the GUI, install it offline and play both routes from the map
+      without producing a new app binary.
+    - Record the revision, command, environment and actual results. Keep existing regressions passing or include
+      a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
+      human gate.
+    depends_on:
+    - SSG-R29
+    - SSG-R42
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-G07
+    summary: '[HUMAN ONLY] Accept GUI designer and generated content'
+    description: 'Stable plan ID — SSG-G07.
+
+      Human-only review and decision. Requirements REQ-DESIGN-001 REQ-DESIGN-004 REQ-DESIGN-005. Assign to
+      the product owner. Keep codex-ready absent. Record a signed-off outcome in Jira with the owner, date,
+      build revision, approved rule examples or observed results, and evidence. Prerequisites — SSG-R30.'
+    acceptance_criteria:
+    - Create a branched level set manually, playtest it, generate samples in the agreed bands, inspect a legal
+      witness with declared stock, check unknown and cancellation behavior, then export/install/reopen the
+      same artifact in the production game. Record ordinary-player results for sampled difficulty and usability.
+    - Record affirmative acceptance and evidence before marking the gate Done. Rejected, deferred and cancelled
+      outcomes stay blocking. Transfer applicable decision values to dependent Jira issues or versioned SSG
+      docs available in worktrees.
+    - Before authorizing a dependent issue, use the live link and owner approval checks in the import runbook.
+      The Ready and codex-ready conditions still apply to each approved executable issue.
+    depends_on:
+    - SSG-R30
+    type: Task
+    priority: Highest
+    subtasks: []

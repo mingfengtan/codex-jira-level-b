@@ -1,0 +1,999 @@
+project: SSG
+epics:
+- id: SSG-E01
+  summary: P0 Cross-platform Flutter foundation
+  description: Establish the initially minimal repository as an offline Flutter application for Android,
+    iOS, and macOS with Flame, a layered structure, automated quality gates, and architecture/release-readiness
+    documentation. Across this plan, ads, earned-coin and real-money purchases, subscriptions, online
+    multiplayer, remote content downloads, cloud services, deployment, and production store release are
+    explicitly deferred pending owner approval.
+  tasks:
+  - id: SSG-001
+    summary: Scaffold the Flutter application for Android, iOS, and macOS
+    description: Create the first Flutter application scaffold in the minimal repository, using the working
+      title only where a placeholder is required. Establish SDK constraints and repository safeguards
+      without configuring accounts, signing credentials, or publishing services.
+    acceptance_criteria:
+    - A Flutter application and platform projects for Android, iOS, and macOS are present and recognized
+      by `flutter doctor` and `flutter devices` where local toolchains are installed.
+    - The generated starter unit/widget test passes with `flutter test`, and the starter application can
+      build in debug mode for at least one locally supported target.
+    - The README records the required Flutter/Dart versions and setup commands, while final title, package
+      IDs, and signing values remain documented placeholders.
+    - Ignore rules cover `.env`, local `config/`, signing files, certificates, tokens, and other credential-bearing
+      artifacts; no secret is added to tracked files.
+    depends_on: []
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-002
+    summary: Integrate Flame and establish the layered project structure
+    description: Add Flame and organize the application into pure Dart domain/data layers plus Flame game
+      and Flutter UI layers. Keep domain code independent from widgets and rendering engines.
+    acceptance_criteria:
+    - Flame is declared through `flutter pub`, and a minimal `GameWidget` renders from the Flutter application
+      shell on a supported debug target.
+    - Directories exist for `lib/domain`, `lib/data`, `lib/game`, `lib/ui`, `test`, `integration_test`,
+      and `tool`, with documented dependency-direction rules.
+    - An automated architecture test or analyzer rule demonstrates that `lib/domain` does not import Flutter,
+      Flame, platform APIs, or persistence implementations.
+    - '`dart format --output=none --set-exit-if-changed .`, `flutter analyze`, and `flutter test` complete
+      successfully.'
+    depends_on:
+    - SSG-001
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-003
+    summary: Configure continuous Flutter quality checks
+    description: Provide repeatable local and CI checks for formatting, analysis, tests, and supported
+      platform builds without adding Bazel, paid services, deployment, or release automation.
+    acceptance_criteria:
+    - CI runs formatting verification, `flutter analyze`, and `flutter test` for every proposed change.
+    - The workflow runs an Android debug build where the configured runner supports it and does not claim
+      iOS or macOS success on non-macOS runners.
+    - Mac-only iOS/macOS checks are conditionally defined or documented with their required Xcode environment
+      and produce an explicit skipped result when unavailable.
+    - The documented local verification commands match CI commands and require no credentials or paid
+      services.
+    depends_on:
+    - SSG-002
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-004
+    summary: Document architecture, gameplay conventions, and release placeholders
+    description: Record P0/P1 boundaries, numerical conventions, ownership decisions, and future release
+      interfaces. Documentation must not enable publishing or introduce credentials.
+    acceptance_criteria:
+    - Architecture documentation identifies layer responsibilities, allowed dependencies, fixed-step timing,
+      coordinate units, collision tolerance policy, and the offline-only P0/P1 boundary.
+    - Open decisions for final title, visual/audio licensing, audience, scoring values, star thresholds,
+      and broader economy are listed as owner approval gates rather than silently resolved.
+    - '`docs/release/README.md` contains future checklists for Android Play Console, App Store Connect/TestFlight,
+      and macOS signing/notarization, including placeholders requested in the brief.'
+    - The release document explicitly states that store accounts, signing material, uploads, live purchases,
+      ads, subscriptions, remote downloads, and production release are not implemented or authorized.
+    depends_on:
+    - SSG-002
+    - SSG-003
+    type: Task
+    priority: Medium
+    subtasks: []
+  phase: P0
+- id: SSG-E02
+  summary: P0 Deterministic gameplay and content foundation
+  description: Build a pure Dart, fixed-step simulation and validated local level format, then connect
+    them to basic Flame rendering and accessible touch/mouse launch controls. P2 gravity wells, anti-gravity,
+    black holes, adjustable reflectors, equipment, and controllable balls remain unsupported.
+  tasks:
+  - id: SSG-005
+    summary: Implement the deterministic fixed-step simulation core
+    description: Create immutable or explicitly owned simulation state for the ball, bounded forces, time,
+      and deterministic stepping. Provide extension points without implementing P2 field entities.
+    acceptance_criteria:
+    - The domain simulation advances through one documented fixed time step independent of render-frame
+      cadence and caps accumulated catch-up work at a documented bound.
+    - Ball position, velocity, radius, mass, and bounded acceleration/force inputs use documented units
+      and finite-value validation.
+    - Seeded tests produce equivalent final state within the documented tolerance when the same elapsed
+      time is supplied in different render-frame chunk sizes.
+    - Tests cover zero force, maximum allowed force, invalid/non-finite inputs, and repeatability across
+      at least 1,000 fixed steps.
+    depends_on:
+    - SSG-002
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-006
+    summary: Implement collision, target, and attempt lifecycle primitives
+    description: Add deterministic geometry and rules for world bounds, static collision surfaces, required
+      target contact, and attempt termination while remaining independent of Flame.
+    acceptance_criteria:
+    - Pure Dart collision tests cover ball contacts with axis-aligned and angled static surfaces, including
+      documented separation and velocity tolerances.
+    - Target state records each required target at most once per attempt and reports completion only after
+      every required target has been contacted.
+    - Attempt state supports the P1 default of one launch and fails deterministically for out-of-bounds,
+      destroyed, or configured time-limit conditions.
+    - Regression tests cover grazing contacts, simultaneous contacts, repeated target overlap, timeout
+      boundaries, and zero-speed states without NaN or unbounded velocity.
+    depends_on:
+    - SSG-005
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-007
+    summary: Define and validate versioned local level YAML
+    description: Create a human-editable, versioned YAML format and a command-line validator for locally
+      bundled P0/P1 level data.
+    acceptance_criteria:
+    - The documented YAML schema includes format version, graph identifiers, launch bounds, initial ball
+      properties, required targets, supported obstacles, coins, attempt limits, objective rules, and configurable
+      scoring/star fields.
+    - The validator rejects unknown format versions, duplicate IDs, invalid graph references, overlapping
+      or out-of-bounds launch ranges, invalid thresholds, and unsupported P2 entity types with actionable
+      messages.
+    - Validator unit tests include at least one valid fixture and one fixture for each rejection category.
+    - A tool command validates all bundled level assets and exits nonzero if any file fails schema or
+      semantic checks.
+    depends_on:
+    - SSG-002
+    - SSG-005
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-008
+    summary: Render a level and provide drag-to-aim launch controls
+    description: Connect the domain simulation to Flame rendering so a player can position the ball along
+      the bottom launch line, aim with touch or mouse, and launch once using either gesture flow or an
+      accessible button.
+    acceptance_criteria:
+    - A validated local level renders its bounds, launch line, ball, targets, and static geometry through
+      Flame without domain code importing Flame.
+    - Touch and mouse dragging clamp the starting position to the configured bottom launch interval and
+      display a visible direction indicator.
+    - The Launch button has an accessibility label, is keyboard-focusable on macOS, and starts exactly
+      one simulation launch with the selected position and direction.
+    - Widget and domain tests cover minimum/maximum launch positions, invalid aim magnitude, duplicate
+      launch input, touch input, and mouse input on a compact portrait viewport.
+    depends_on:
+    - SSG-006
+    - SSG-007
+    type: Story
+    priority: Highest
+    subtasks: []
+  - id: SSG-009
+    summary: Add deterministic replay fixtures and performance instrumentation
+    description: Create regression fixtures for simulation inputs/outcomes plus instrumentation that records
+      simulation throughput and Flutter frame timing without making unsupported performance claims.
+    acceptance_criteria:
+    - At least three fixed fixtures record level version, launch input, expected target contacts, termination
+      result, elapsed simulation time, and numeric tolerances.
+    - A test replays every fixture and fails when the recorded outcome changes outside documented tolerances.
+    - A profile-mode diagnostic reports simulation-step throughput and Flutter frame timing with device,
+      OS, build mode, and sample duration metadata.
+    - Documentation states 60 FPS as the target and labels results as a baseline; no numeric device claim
+      is made unless a real-device measurement is recorded.
+    depends_on:
+    - SSG-006
+    - SSG-007
+    - SSG-008
+    type: Task
+    priority: High
+    subtasks: []
+  phase: P0
+- id: SSG-E03
+  summary: P1 Offline playable vertical slice
+  description: Deliver the complete offline aim, launch, target, obstacle, coin, score, star, win/fail,
+    and retry experience across ten authored levels. The P1 defaults are one launch per attempt and all
+    required targets contacted during that attempt; scoring parameters remain level-configured and subject
+    to owner review.
+  tasks:
+  - id: SSG-010
+    summary: Implement P1 targets, reflectors, coins, and attempt rules
+    description: 'Complete the supported P1 entities and their Flame presentation using pure Dart rules:
+      required targets, simple bounce blocks, fixed-angle reflecting blocks, collectible coins, bounds,
+      and attempt limits.'
+    acceptance_criteria:
+    - Validated level data instantiates one or more required targets, simple bounce blocks, fixed-angle
+      reflectors, and collectible coins with matching Flame components.
+    - Collision tests verify expected reflected velocity within documented tolerances for normal and grazing
+      hits on both supported obstacle types.
+    - A coin can be collected only once in an attempt, each collected coin contributes exactly 10 attempt-score
+      points, and target/coin hit events are deterministic under replay.
+    - Tests verify win after all required targets, failure on timeout/out-of-bounds/destruction, and no
+      implementation of adjustable reflectors, gravity wells, black holes, anti-gravity, or player-controlled
+      equipment.
+    depends_on:
+    - SSG-006
+    - SSG-007
+    - SSG-008
+    type: Story
+    priority: Highest
+    subtasks: []
+  - id: SSG-011
+    summary: Implement configurable scoring, stars, coin awards, and unlock rules
+    description: Add pure Dart result calculation and progression rules. Avoid inventing global balance
+      values by reading base score, time bonus, failure penalty, and star thresholds from each validated
+      level.
+    acceptance_criteria:
+    - Tests demonstrate that configured base completion score, time bonus, collected-coin score, and failure
+      penalty produce the expected result, with every failed score floored at zero.
+    - Star evaluation uses ordered per-level thresholds and returns 0 for failure and 1-3 for qualifying
+      wins; invalid threshold ordering is rejected by level validation.
+    - A first successful completion awards the level's collected currency once, repeated wins mint no
+      additional currency from that level, and failure never deducts the saved coin balance.
+    - Winning returns authored next-node unlocks, while progression retains the maximum historical score
+      and stars rather than replacing them with a lower result.
+    - Provisional scoring values and the first-success coin policy are documented for owner review; shops,
+      inventory transactions, paid currency, ads, and subscriptions are absent.
+    depends_on:
+    - SSG-010
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-012
+    summary: Complete the in-level win, fail, and retry experience
+    description: Build the visible attempt loop around the simulation, including trajectory animation,
+      contact feedback, status overlays, retry, and return-to-map navigation.
+    acceptance_criteria:
+    - The HUD displays elapsed/remaining attempt time, targets completed, attempt score, and coins collected
+      without requiring network access.
+    - Target and coin contacts show visible feedback, with a reduced-motion mode that replaces nonessential
+      motion with a static or low-motion indication.
+    - Win and fail overlays expose accessible Retry and Return to Map actions; Retry resets transient
+      target, coin, score, time, and ball state without changing saved currency.
+    - Widget tests cover win, each supported failure reason, retry reset, return navigation, accessible
+      labels, and a small portrait viewport without clipped primary controls.
+    depends_on:
+    - SSG-008
+    - SSG-010
+    - SSG-011
+    type: Story
+    priority: Highest
+    subtasks: []
+  - id: SSG-013
+    summary: Author and validate ten progressively challenging levels
+    description: Create ten versioned local YAML levels and an authored unlock graph using only P1 mechanics.
+      Add replay evidence that each level has at least one successful launch input.
+    acceptance_criteria:
+    - Exactly ten bundled levels pass the schema and semantic validator and load without gameplay source-code
+      changes.
+    - The level set introduces launch positioning, multiple targets, bounce blocks, fixed-angle reflectors,
+      coins, and tighter limits progressively, while excluding every P2+ mechanic.
+    - Each level has a deterministic successful replay fixture that contacts all required targets and
+      completes within its configured time limit.
+    - The graph begins with level 1 unlocked, contains no dangling references or cycles that make a level
+      unreachable, and defines the next nodes unlocked by each win.
+    - Per-level scoring values and star thresholds are recorded as provisional balancing data requiring
+      product-owner review before content lock.
+    depends_on:
+    - SSG-009
+    - SSG-010
+    - SSG-011
+    type: Story
+    priority: High
+    subtasks: []
+  phase: P1
+- id: SSG-E04
+  summary: P1 Offline progression, settings, and MVP verification
+  description: Persist offline player state, expose the level map and settings experience, and verify
+    the complete vertical slice on supported platforms. This epic does not add login, cloud sync, analytics
+    SDKs, multiplayer, remote level packs, publishing, or a shop.
+  tasks:
+  - id: SSG-014
+    summary: Implement versioned local save storage and migration boundaries
+    description: Create a replaceable storage interface and local implementation for settings and progression,
+      with atomic updates and explicit save-format versioning.
+    acceptance_criteria:
+    - The pure Dart storage interface round-trips settings, unlocked node IDs, best score, best stars,
+      coin balance, and per-level first-win coin-award state.
+    - Save data contains a format version, and tests cover a migration from one older fixture plus safe
+      handling of missing, corrupt, and unsupported-version data.
+    - 'Progress updates are atomic from the domain perspective: a simulated write failure leaves the previously
+      readable save unchanged.'
+    - Repeated completion preserves maximum score/stars, never duplicates first-win currency, and never
+      permits a negative coin balance.
+    - The implementation performs no network calls and contains no account, cloud-sync, purchase, or remote-content
+      API.
+    depends_on:
+    - SSG-011
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-015
+    summary: Build the level map and accessible settings screens
+    description: Provide the portrait-first main map and settings UI with adaptive macOS behavior, displaying
+      saved progression and offering locally persisted presentation/audio preferences.
+    acceptance_criteria:
+    - The map renders all ten authored graph nodes, visibly distinguishes locked, available, and completed
+      states, shows 1-3 best stars for completed levels, and displays current coins.
+    - Selecting an available node opens its level, while locked nodes cannot start and expose an accessibility
+      label explaining their locked state.
+    - Settings persist separate music and sound-effects toggles, reduced-motion preference, and at least
+      two basic non-premium themes across application restart.
+    - Widget tests cover node states, branching graph layout, coin/star display, locked-node behavior,
+      settings persistence, accessibility labels, a small mobile viewport, and a resized macOS-style viewport.
+    - No premium theme, advertisement, purchase, subscription, shop, login, multiplayer, or download control
+      is displayed.
+    depends_on:
+    - SSG-012
+    - SSG-013
+    - SSG-014
+    type: Story
+    priority: Highest
+    subtasks: []
+  - id: SSG-016
+    summary: Verify the complete offline MVP flow and platform smoke builds
+    description: Add end-to-end coverage and record supported-platform evidence for the P1 slice without
+      deploying or publishing it.
+    acceptance_criteria:
+    - An integration test completes launch, target contact, win, progress save, application restart, map
+      refresh, and next-node unlock using deterministic input.
+    - A second integration test covers failure, retry, successful completion, first-win coin award, and
+      a repeated win that improves score without minting the same level coins again.
+    - All bundled assets validate, all replay fixtures pass, and `dart format --output=none --set-exit-if-changed
+      .`, `flutter analyze`, `flutter test`, and supported integration tests complete successfully.
+    - Android and macOS debug/profile smoke results are recorded where toolchains or devices are available;
+      iOS build/test evidence is recorded only on an available supported Mac/Xcode environment, with unavailable
+      checks explicitly noted.
+    - The verification report includes accessibility checks, compact-screen results, mouse-control results,
+      and measured frame/simulation baselines, and explicitly states that no store upload, signing, production
+      release, ads, purchases, subscriptions, multiplayer, or remote download was performed.
+    depends_on:
+    - SSG-013
+    - SSG-014
+    - SSG-015
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-017
+    summary: Audit shipped MVP against original requirements on a running app
+    description: Establish evidence before feature work. Run the actual merged Flutter app, inspect source/assets/tests
+      and original briefs, and create docs/product/requirements-traceability.md plus reproducible defects. This is an
+      evidence ticket, not a broad rewrite. Inspect current main and reuse working code; do not duplicate existing implementations.
+      Follow AGENTS.md, verify focused and full applicable tests, document evidence and link the draft PR to this Jira
+      issue; never merge automatically.
+    acceptance_criteria:
+    - Record tested main SHA, device/OS, viewport, commands, build mode and artifacts; smoke run macOS and at least
+      one available mobile target, explicitly record unavailable platforms.
+    - Trace every original requirement to refined brief, old plan ID, current implementation evidence, and status (verified,
+      partial, missing, intentionally deferred, or decision needed). Include map, launch, targets, obstacles, scoring,
+      coins, persistence, audio/settings and tests.
+    - Exercise the app from a clean profile through multiple levels and restart; record screenshots or video references,
+      exact steps, expected versus actual behavior, and severity. Run existing checks and report failures without concealing
+      them.
+    - Produce a prioritized defect list and baseline acceptance checklist. Identify which new P1 tickets need code versus
+      evidence-only verification. Do not change existing feature behavior or approve future tickets.
+    depends_on:
+    - SSG-016
+    type: Task
+    priority: Highest
+    subtasks: []
+  phase: P1
+- id: SSG-E05
+  summary: P1.1 Recover product fidelity and playable MVP
+  description: Close observed P1 gaps before expansion. Preserve saves and existing level compatibility. Verify actual
+    gameplay, not only green CI. Explicit launch, clear visual feedback and human playtest are required; no paid services.
+  tasks:
+  - id: SSG-018
+    summary: Restore explicit launch and reliable touch/mouse aiming
+    description: Compare implemented gesture handling with original position/angle/Launch requirements. Repair only
+      mismatches, including coordinate transforms, no unintended launches, and portrait layout. Inspect current main
+      and reuse working code; do not duplicate existing implementations. Follow AGENTS.md, verify focused and full
+      applicable tests, document evidence and link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Ball moves only along the authored bottom launch interval, aim selects direction independently, and a visible
+      enabled Launch button starts exactly one attempt; releasing a drag does not launch unless the owner explicitly
+      approves an alternate mode.
+    - No mid-flight control for the normal ball; invalid/zero aim does not launch. Touch, mouse and keyboard/accessibility
+      input use the same world-coordinate rules.
+    - Widget tests exercise both launch endpoints, resize/letterbox transformations, aim/release, zero aim, duplicate
+      clicks and keyboard activation; manual evidence on compact mobile and desktop.
+    depends_on:
+    - SSG-017
+    - SSG-008
+    - SSG-012
+    type: Story
+    priority: Highest
+    subtasks: []
+  - id: SSG-019
+    summary: Make the level graph and navigation match the product vision
+    description: Repair or verify the main path/graph, clear progression states and options access. Inspect current
+      main and reuse working code; do not duplicate existing implementations. Follow AGENTS.md, verify focused and
+      full applicable tests, document evidence and link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Authored connections form a navigable visible graph rather than an unrelated list; completed nodes are green
+      with best stars, available and locked nodes are distinguishable without relying on color alone.
+    - Coin balance, progression and settings are visible; locked nodes cannot launch; return from win/fail/retry restores
+      current saved state.
+    - Tests cover branching, scrolling/resizing, ten nodes, lock semantics, completed green and stars, and small mobile/macOS
+      layouts; provide screenshots from running app.
+    depends_on:
+    - SSG-017
+    - SSG-015
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-020
+    summary: Polish flight, collision and outcome feedback
+    description: Improve readability and playability of the game page rather than adding unrelated features. Inspect
+      current main and reuse working code; do not duplicate existing implementations. Follow AGENTS.md, verify focused
+      and full applicable tests, document evidence and link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Ball, launch line, direction, targets and each obstacle are visually distinct; early levels communicate bottom-to-top
+      flight and later P1 levels communicate all-target objectives.
+    - HUD displays remaining time, targets, score and coins; hit, win, fail, retry and return-to-map feedback is understandable.
+      Retry resets attempt state without changing saved coin balance.
+    - Tests cover target/coin feedback, each failure reason, reduced motion and no clipped controls; verify game loop
+      on running app.
+    depends_on:
+    - SSG-018
+    - SSG-010
+    - SSG-012
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-021
+    summary: Deliver functional music, effects and basic themes
+    description: Verify settings control actual presentation and audio; use licensed or original local assets only,
+      no premium UI yet. Inspect current main and reuse working code; do not duplicate existing implementations. Follow
+      AGENTS.md, verify focused and full applicable tests, document evidence and link the draft PR to this Jira issue;
+      never merge automatically.
+    acceptance_criteria:
+    - Music and sound-effects switches independently change actual playback, persist across restart, and respect app
+      background/lifecycle; no unintended audio after leaving gameplay.
+    - At least two free themes visibly change map/game presentation with readable contrast; reduced-motion preference
+      affects nonessential motion.
+    - Document asset provenance/licensing; tests cover settings state and audio service calls, with manual playback/theme
+      evidence on available platforms.
+    depends_on:
+    - SSG-019
+    - SSG-020
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-022
+    summary: Rebalance and playtest the ten existing levels
+    description: Keep original level IDs and saved progress. Audit P1 content for increasing difficulty, early top
+      targets, clear onboarding and feasible solutions. Inspect current main and reuse working code; do not duplicate
+      existing implementations. Follow AGENTS.md, verify focused and full applicable tests, document evidence and
+      link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Every existing level retains a stable ID and has at least one replayable successful launch; graph reachability
+      and backwards-compatible saves are tested.
+    - Early levels teach position, direction, simple targets and bounce; later levels introduce angled reflectors,
+      multiple targets at varying positions, coins and tighter limits with documented rationale.
+    - Record human-playable sample runs, provisional score/star thresholds and at least one negative or failed replay
+      per mechanic; no blind assertion that a finite solver proves impossibility.
+    depends_on:
+    - SSG-020
+    - SSG-013
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-023
+    summary: Add independent end-to-end and measured platform acceptance coverage
+    description: Close the testing gap between internal unit tests and actual product behavior. Preserve existing
+      regression coverage. Inspect current main and reuse working code; do not duplicate existing implementations.
+      Follow AGENTS.md, verify focused and full applicable tests, document evidence and link the draft PR to this
+      Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Black-box integration tests drive map → select → aim → explicit launch → win → save → restart → unlock and fail
+      → retry; verify settings/theme/audio state and first-win coin rules without bypassing the UI for the primary
+      flows.
+    - Run format, analyze, unit/widget, replay and supported integration tests. Publish exact commands/results, test
+      gaps and Android/iOS/macOS smoke evidence or explicit unavailable reason.
+    - Measure profile-mode frame times, simulation throughput and memory on named available devices; report 60 FPS
+      target, observed percentiles and regressions without inventing device results.
+    - Add a repeatable manual acceptance checklist, including offline launch from a clean install, accessibility and
+      real touch/mouse use.
+    depends_on:
+    - SSG-018
+    - SSG-019
+    - SSG-020
+    - SSG-021
+    - SSG-022
+    - SSG-016
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-024
+    summary: '[OWNER GATE] Accept repaired offline MVP before advanced gameplay'
+    description: 'HUMAN ONLY: Do not set Ready + codex-ready. Product owner records decisions/evidence in Jira (and
+      relevant design documents); manually marks Done only after acceptance. Review the running application, actual
+      screenshots, regression report and remaining known limitations. Do not accept solely because automated tests
+      pass.'
+    acceptance_criteria:
+    - Owner independently plays representative early and late levels, including fail/retry, progression after restart,
+      controls, map, audio and themes.
+    - Owner approves the requirements traceability baseline and records any residual defects with disposition; blocking
+      gaps remain open and this gate is not Done until resolved or explicitly waived.
+    - Owner confirms current scope and authorizes the offline P2 mechanics phase.
+    depends_on:
+    - SSG-023
+    type: Task
+    priority: Highest
+    subtasks: []
+  phase: P1
+- id: SSG-E06
+  summary: P2 Advanced deterministic physics and ball mechanics
+  description: Implement deferred offline obstacles, fields and ball variants as data-driven, tested mechanics. Maintain
+    compatibility with P1 levels and saves. No purchases or online services.
+  tasks:
+  - id: SSG-025
+    summary: Extend level schema for advanced entities and restrictions
+    description: Add backwards-compatible data definitions for fields, reflectors, ball profiles, permitted equipment,
+      placement bounds and mechanic-specific constraints. Inspect current main and reuse working code; do not duplicate
+      existing implementations. Follow AGENTS.md, verify focused and full applicable tests, document evidence and
+      link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Existing P1 assets/replays load unchanged; new versioned fixtures validate advanced entities, unique IDs, bounded
+      finite parameters, valid geometry, launch/placement limits and restriction references.
+    - Invalid, unknown or unsupported data fails with actionable validation messages; preserve deterministic ordering
+      and explicit compatibility policy.
+    - Document units, force limits, field radius, reflector angle, fuel, ball mass, and future extension points; include
+      schema and migration tests.
+    depends_on:
+    - SSG-024
+    - SSG-007
+    - SSG-009
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-026
+    summary: Implement adjustable-angle reflectors
+    description: Add authored adjustable reflectors with pre-launch angle controls and keep existing block/fixed-reflector
+      behavior unchanged. Inspect current main and reuse working code; do not duplicate existing implementations.
+      Follow AGENTS.md, verify focused and full applicable tests, document evidence and link the draft PR to this
+      Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Incident velocity reflects against the documented surface normal; configurable permitted angle range supports
+      full intended rotation where level rules allow.
+    - Player can adjust eligible reflectors only before launch; authored fixed reflectors cannot be adjusted; touch/mouse
+      interaction and rendering show current angle.
+    - Tests cover normal/grazing/corner hits, angle normalization, invalid values, deterministic replay and fixed-block
+      regressions.
+    depends_on:
+    - SSG-025
+    - SSG-010
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-027
+    summary: Implement gravity and anti-gravity sources
+    description: Add attractive and repulsive field entities rendered as distinguishable star/planet-like sources,
+      with deterministic bounded force calculations. Inspect current main and reuse working code; do not duplicate
+      existing implementations. Follow AGENTS.md, verify focused and full applicable tests, document evidence and
+      link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Gravity curves flight toward the source and anti-gravity curves away; radius, strength and near-center behavior
+      are data-driven and bounded.
+    - Multiple fields combine deterministically using stable ordering; no NaN, singularity, runaway speed or render-frame
+      dependence.
+    - Unit and replay tests cover direction, symmetry, zero distance, range boundary, combinations, fixed time step
+      and representative trajectories; Flame feedback identifies field type.
+    depends_on:
+    - SSG-025
+    - SSG-005
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-028
+    summary: Implement black-hole attraction and destruction
+    description: Reuse field calculations for black holes while adding explicit lethal contact and failure feedback.
+      Inspect current main and reuse working code; do not duplicate existing implementations. Follow AGENTS.md, verify
+      focused and full applicable tests, document evidence and link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Nearby trajectories curve toward the hole and contact with the lethal radius destroys the ball and ends the
+      attempt with a specific visible failure reason.
+    - Document target/black-hole simultaneous-event precedence and obtain owner signoff if ambiguous; prevent duplicated
+      terminal events.
+    - Tests cover grazing, direct contact, safe pass, high-speed contact, numerical stability and retry reset.
+    depends_on:
+    - SSG-027
+    - SSG-006
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-029
+    summary: Implement normal, light and heavy ball profiles
+    description: Add selectable ball data profiles and demonstrate meaningful mass-dependent behavior without inventing
+      a global launch-force rule. Inspect current main and reuse working code; do not duplicate existing implementations.
+      Follow AGENTS.md, verify focused and full applicable tests, document evidence and link the draft PR to this
+      Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Normal/light/heavy mass ordering is validated; approved launch impulse/force conventions produce documented
+      differences under mass-dependent forces and retain normal-ball replay compatibility.
+    - Selection is possible only before launch and respects level permissions; render clear identity and attributes.
+    - Unit tests cover mass validation, force/acceleration calculations and deterministic replays; widget tests cover
+      selection and restriction feedback.
+    depends_on:
+    - SSG-025
+    - SSG-027
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-030
+    summary: Implement four fuel-limited jet ball variants
+    description: Support light/strong non-stoppable jets and light/strong toggleable jets as distinct profiles; document
+      activation and thrust-direction rules for owner approval. Inspect current main and reuse working code; do not
+      duplicate existing implementations. Follow AGENTS.md, verify focused and full applicable tests, document evidence
+      and link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Light versus strong profiles have configured thrust and fuel/duration with strong larger/longer as specified;
+      once activated, non-stoppable jets run until exhausted.
+    - Toggleable jets can be switched on/off until fuel is exhausted; no thrust or negative fuel after exhaustion.
+      Controls are visible/accessibility-labeled only for eligible variants.
+    - Record activation inputs at fixed simulation ticks; test fuel conservation, pause/resume, deterministic replay,
+      retry reset and default-ball no-midflight-input rule.
+    depends_on:
+    - SSG-029
+    - SSG-018
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-031
+    summary: Author advanced mechanic tutorial levels and replay evidence
+    description: Create an initial owner-reviewable advanced level pack that exercises all new mechanics before equipment
+      economy is introduced. Inspect current main and reuse working code; do not duplicate existing implementations.
+      Follow AGENTS.md, verify focused and full applicable tests, document evidence and link the draft PR to this
+      Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Add at least six local levels introducing adjustable reflection, attraction, repulsion, black holes, ball mass
+      and jet timing, plus at least one combined multi-target challenge (may be among the six).
+    - Each level has validated data and a recorded successful replay including jet events when relevant; include failure
+      fixtures and no P1 regression.
+    - Levels use stable new IDs, understandable instructions, reachable graph connections and provisional difficulty
+      labels; owner can play them offline.
+    depends_on:
+    - SSG-026
+    - SSG-027
+    - SSG-028
+    - SSG-029
+    - SSG-030
+    - SSG-022
+    type: Story
+    priority: High
+    subtasks: []
+  phase: P2
+- id: SSG-E07
+  summary: P2 Offline player progression, equipment, cards and economy
+  description: Restore the pre-game earned-coin store, player XP, equipment, counter cards, slot unlocking, lives
+    and seasonal rewards. No real-money purchases, ads or accounts. Unresolved product rules require explicit owner
+    decisions.
+  tasks:
+  - id: SSG-032
+    summary: '[OWNER GATE] Approve economy, player leveling and equipment/card rules'
+    description: 'HUMAN ONLY: Do not set Ready + codex-ready. Product owner records decisions/evidence in Jira (and
+      relevant design documents); manually marks Done only after acceptance. Resolve ambiguities before implementing
+      a persistent economy; record a versioned rule/balance specification. Original brief gives the broad rules but
+      not prices, XP earning or consumable semantics.'
+    acceptance_criteria:
+    - Approve attempt score/time/star formula, XP threshold/subtraction and carryover, failure penalty, floors and
+      repeat/farming policy; preserve 10 score per collected coin and separate best score, XP and spendable coins.
+    - Approve catalog prices, item ownership/consumption, purchase timing, allowed placement and card restriction
+      precedence. Specify levels and coin costs for sequential permanent slots (maximum two), temporary slot duration/cap
+      and clock policy.
+    - Decide meaning of life, refill/retry rules, seasonal free mystery boxes and probabilities, inventory limits
+      and save migration. Record unresolved online card fragment separately; no paid random rewards authorized here.
+    depends_on:
+    - SSG-024
+    type: Task
+    priority: Highest
+    subtasks: []
+  - id: SSG-033
+    summary: Implement persistent player XP, leveling and failure penalties
+    description: Add player-level progression distinct from authored level unlock graph, attempt score, best score
+      and coins. Inspect current main and reuse working code; do not duplicate existing implementations. Follow AGENTS.md,
+      verify focused and full applicable tests, document evidence and link the draft PR to this Jira issue; never
+      merge automatically.
+    acceptance_criteria:
+    - Apply approved threshold rules, subtract threshold from current XP when leveling, retain carryover and support
+      multiple level-ups when applicable; never mutate lifetime best scores.
+    - Apply approved failed-attempt penalty with nonnegative floor; no unapproved coin loss or repeat-level XP farming.
+    - Persist/display player level and XP progress, migrate P1 saves, and test exact threshold, carryover, repeat
+      wins, failures, restart and corrupt-save behavior.
+    depends_on:
+    - SSG-032
+    - SSG-011
+    - SSG-014
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-034
+    summary: Implement atomic inventory, item catalog and economy ledger
+    description: Create versioned catalog and local transactional inventory/wallet interfaces for obstacles, balls,
+      cards, lives and rewards; preserve existing balances. Inspect current main and reuse working code; do not duplicate
+      existing implementations. Follow AGENTS.md, verify focused and full applicable tests, document evidence and
+      link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Catalog includes normal/bounce and fixed/adjustable blocks, black hole, gravity, anti-gravity, light/heavy and
+      all four jets, cards, life and extensible item IDs; validate prices/types and availability.
+    - Atomic operations debit coins, grant/consume items and store idempotent transaction IDs; insufficient balance
+      or failed writes leave all state unchanged.
+    - Tests cover duplicate transaction, invalid item, insufficient balance, restart, migration, inventory constraints
+      and existing first-win currency policy. No checkout or network calls.
+    depends_on:
+    - SSG-032
+    - SSG-014
+    - SSG-025
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-035
+    summary: Build earned-coin pre-level shop and inventory UI
+    description: Provide a store before each level, with price, availability, item descriptions and persistent inventory;
+      real money is out of scope. Inspect current main and reuse working code; do not duplicate existing implementations.
+      Follow AGENTS.md, verify focused and full applicable tests, document evidence and link the draft PR to this
+      Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Player can browse eligible item categories, purchase with earned coins if sufficient and see updated balance
+      and inventory; insufficient balance is clear and never negative.
+    - Store marks restricted items and unlock requirements; confirms consumption/persistence according to approved
+      rules; no live purchase, ad or subscription control.
+    - Widget and integration tests cover successful/failed purchase, cancellation, duplicate input, restart and returning
+      to level preparation.
+    depends_on:
+    - SSG-034
+    - SSG-033
+    - SSG-031
+    - SSG-019
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-036
+    summary: Enable pre-launch equipment selection and obstacle placement
+    description: Connect inventory and advanced physics to pre-game setup while retaining normal launch restrictions.
+      Inspect current main and reuse working code; do not duplicate existing implementations. Follow AGENTS.md, verify
+      focused and full applicable tests, document evidence and link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Player can select allowed balls and place owned blocks/reflectors/fields/black holes only in legal zones before
+      launch; fixed authored geometry cannot be silently replaced.
+    - Placement validates bounds, overlap and item limits; drag/mouse/rotation preview and remove/undo work before
+      launch.
+    - Commit equipment use atomically at approved lifecycle point; retry/failure cannot duplicate inventory or coins.
+      Test valid/invalid placement, cancellation and replay of equipment setup.
+    depends_on:
+    - SSG-035
+    - SSG-026
+    - SSG-028
+    - SSG-030
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-037
+    summary: Implement level prohibitions and counter-card overrides
+    description: Enforce restrictions in domain rules, not only the UI; allow a valid owned counter card to waive
+      eligible item restrictions. Inspect current main and reuse working code; do not duplicate existing implementations.
+      Follow AGENTS.md, verify focused and full applicable tests, document evidence and link the draft PR to this
+      Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Level data explicitly identifies prohibitions and override eligibility; ordinary equipment cannot bypass a restriction
+      through UI or domain API.
+    - A counter card overrides only its approved restriction and consumes/reserves inventory according to approved
+      rules; unrelated restrictions still apply.
+    - Tests cover absent/invalid card, correct/wrong category, duplicate selection, cancellation and deterministic
+      attempt configuration; show clear restriction reason.
+    depends_on:
+    - SSG-036
+    - SSG-032
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-038
+    summary: Implement sequential permanent card-slot unlocking
+    description: Connect card usage capacity to player level and earned coin spending, independently of normal level-node
+      progression. Inspect current main and reuse working code; do not duplicate existing implementations. Follow
+      AGENTS.md, verify focused and full applicable tests, document evidence and link the draft PR to this Jira issue;
+      never merge automatically.
+    acceptance_criteria:
+    - Slots unlock one at a time only when both approved player-level threshold and coin cost are satisfied; transaction
+      atomically deducts coins and persists unlock.
+    - Enforce maximum two permanent slots and per-attempt selection limit in domain and UI; no double purchase or
+      negative coins.
+    - Tests cover locked, insufficient coins, threshold boundary, sequential unlock, max limit, cancellation, migration
+      and restart.
+    depends_on:
+    - SSG-037
+    - SSG-033
+    - SSG-034
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-039
+    summary: Implement rare time-limited card-slot effects
+    description: Implement the original rare item granting one or two usable card slots for a limited time, strictly
+      using approved capacity/expiry semantics. Inspect current main and reuse working code; do not duplicate existing
+      implementations. Follow AGENTS.md, verify focused and full applicable tests, document evidence and link the
+      draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Rare effect grants the approved one/two-slot entitlement until explicit expiry; does not permanently unlock
+      slots or exceed the approved per-attempt cap.
+    - Define expiry during an attempt and offline clock rollback handling as approved; show remaining time and prevent
+      stale selection.
+    - Use an injectable clock; test before/at/after expiry, restart, overlapping grants, clock changes and interaction
+      with permanent slots.
+    depends_on:
+    - SSG-038
+    - SSG-032
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-040
+    summary: Implement approved life item and retry behavior
+    description: Implement only the owner-approved meaning of life (consumable or retry resource); avoid inventing
+      a punitive paywall. Inspect current main and reuse working code; do not duplicate existing implementations.
+      Follow AGENTS.md, verify focused and full applicable tests, document evidence and link the draft PR to this
+      Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Life item can be obtained and used via approved earned-coin rules; balance, depletion and refill/restore behavior
+      are clear.
+    - Retry and failure use the documented rule exactly once and cannot duplicate or lose items after restart/write
+      failure.
+    - Unit/widget tests cover zero lives, usage, cancellation, recovery and offline behavior.
+    depends_on:
+    - SSG-034
+    - SSG-035
+    - SSG-032
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-041
+    summary: Implement offline seasonal mystery boxes and free rewards
+    description: Support rare holiday/event pickups with random inventory rewards using approved free-reward policy;
+      no purchase-linked randomness yet. Inspect current main and reuse working code; do not duplicate existing implementations.
+      Follow AGENTS.md, verify focused and full applicable tests, document evidence and link the draft PR to this
+      Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Versioned local event rules determine eligibility/window and rarity; collection/claim is idempotent and reward
+      contents drawn from approved seeded-testable distributions.
+    - Support named wood, stone, bronze, silver, gold and diamond tier data where approved; expose reward contents
+      and appropriate disclosures; no real-money boxes.
+    - Tests cover eligibility, boundary dates, duplicate claims, restart, invalid weights and transaction failure;
+      document limitations of offline clock manipulation.
+    depends_on:
+    - SSG-034
+    - SSG-032
+    - SSG-039
+    - SSG-040
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-042
+    summary: Verify integrated offline economy and equipment progression
+    description: Add representative levels and end-to-end tests spanning the new economy and mechanics. Inspect current
+      main and reuse working code; do not duplicate existing implementations. Follow AGENTS.md, verify focused and
+      full applicable tests, document evidence and link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Integration runs earned coins → shop → equip → prohibited-item feedback → valid counter card → launch → result
+      → save/restart; verify wallet, inventory, XP and slots consistently.
+    - Include distinct replay fixtures for each equipment family and card restriction, life/retry and seasonal reward;
+      no old save or P1 level regression.
+    - Record balance/playtest findings, test results and observed usability; no external services or real-money flows.
+    depends_on:
+    - SSG-041
+    - SSG-040
+    - SSG-038
+    - SSG-039
+    - SSG-031
+    type: Task
+    priority: High
+    subtasks: []
+  phase: P2
+- id: SSG-E08
+  summary: P2 Desktop level designer and offline content pipeline
+  description: Build an actual GUI tool for manually authoring, previewing, generating and verifying levels. Reuse
+    game simulation/schema; no duplicate engine and no remote downloads yet.
+  tasks:
+  - id: SSG-043
+    summary: Build desktop GUI level editor with validated export
+    description: Provide a Flutter desktop authoring tool separate from player-facing app, sharing existing domain
+      and level format. Inspect current main and reuse working code; do not duplicate existing implementations. Follow
+      AGENTS.md, verify focused and full applicable tests, document evidence and link the draft PR to this Jira issue;
+      never merge automatically.
+    acceptance_criteria:
+    - Create/edit level geometry, targets, coins, fields, obstacles, launch bounds, ball profiles, restrictions, scoring
+      and graph links using GUI controls and canvas; save/load YAML with stable IDs.
+    - Support undo/redo, selection, snapping/coordinate controls and immediate validation messages; invalid level
+      cannot be exported as release-ready.
+    - Round-trip tests preserve semantics; manual demonstration creates and loads an advanced level without hand-editing
+      source.
+    depends_on:
+    - SSG-025
+    - SSG-031
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-044
+    summary: Add interactive editor playtest and deterministic replay
+    description: Run the same simulation and game rules as the player app inside the editor preview. Inspect current
+      main and reuse working code; do not duplicate existing implementations. Follow AGENTS.md, verify focused and
+      full applicable tests, document evidence and link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Preview can set launch position/angle, equipment and jet inputs, show trajectory/contacts/outcome, reset and
+      record reproducible launch/event fixtures.
+    - Replay exported fixture in the production simulation with identical outcome within documented tolerance; no
+      separate physics implementation.
+    - Test invalid configuration, successful/failing attempt and edit-after-play workflow; document usage with example
+      level.
+    depends_on:
+    - SSG-043
+    - SSG-030
+    - SSG-037
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-045
+    summary: Implement bounded solution search with replay witnesses
+    description: Create a cancellable deterministic search over launch positions/directions and supported equipment/input
+      choices; define supported search space. Inspect current main and reuse working code; do not duplicate existing
+      implementations. Follow AGENTS.md, verify focused and full applicable tests, document evidence and link the
+      draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Search accepts explicit seed, budget, allowed controls/equipment and bounds; reports solution found with replay
+      witness, no solution found within budget, unsupported search, or cancelled.
+    - Validate every claimed solution with production simulation, all targets and level limits; never claim unsolvability
+      from finite search.
+    - Tests cover solvable, budget-limited, unsupported and repeatable cases; report runtime and number of candidates
+      with cancellation support.
+    depends_on:
+    - SSG-044
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-046
+    summary: Add option-driven level generation and difficulty categories
+    description: Allow designer to choose mechanic mix, target count, difficulty and seed to propose new levels automatically.
+      Inspect current main and reuse working code; do not duplicate existing implementations. Follow AGENTS.md, verify
+      focused and full applicable tests, document evidence and link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Generator produces versioned valid level candidates from options, suggests difficulty/category using documented
+      heuristics, and returns only witnessed candidates as verified-solvable.
+    - Show unsuccessful/unsupported candidates separately; allow manual edits/reverification and duplicate rejection
+      using canonical content identity.
+    - Tests verify seeded repeatability, parameter constraints, varied categories and budget/cancellation; demonstrate
+      manual acceptance of generated levels.
+    depends_on:
+    - SSG-045
+    type: Story
+    priority: High
+    subtasks: []
+  - id: SSG-047
+    summary: Export validated local level packs and release handoff
+    description: Connect editor outputs to offline app asset packaging and release tooling without network downloads.
+      Inspect current main and reuse working code; do not duplicate existing implementations. Follow AGENTS.md, verify
+      focused and full applicable tests, document evidence and link the draft PR to this Jira issue; never merge automatically.
+    acceptance_criteria:
+    - Versioned pack manifest includes level IDs, format version, content hashes, category, graph dependencies and
+      successful replay witnesses; reject collisions, invalid or incompatible data.
+    - A repeatable tool imports a validated pack into bundled assets and runs validator/replay suite; app loads added
+      levels without source-code gameplay edits.
+    - Document authoring → review → export → bundle workflow, compatibility and rollback; demonstrate an additional
+      pack from the editor.
+    depends_on:
+    - SSG-046
+    - SSG-042
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-048
+    summary: '[OWNER GATE] Accept complete offline gameplay and designer milestone'
+    description: 'HUMAN ONLY: Do not set Ready + codex-ready. Product owner records decisions/evidence in Jira (and
+      relevant design documents); manually marks Done only after acceptance. Owner plays advanced content with shop,
+      inventory, cards and progression and independently uses the level designer.'
+    acceptance_criteria:
+    - Owner validates original offline feature matrix including every obstacle, six special ball variants, permanent/temporary
+      card slots, life and free seasonal boxes.
+    - Owner uses GUI to create, test, generate and export at least one level with verified solution; reviews actual
+      app content and measured performance evidence.
+    - Record remaining bugs and explicit acceptance or follow-up tasks. Do not authorize paid services merely by accepting
+      P2.
+    depends_on:
+    - SSG-047
+    - SSG-042
+    type: Task
+    priority: Highest
+    subtasks: []
+  phase: P2
