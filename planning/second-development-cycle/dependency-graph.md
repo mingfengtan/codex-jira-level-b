@@ -137,8 +137,19 @@ graph TD
   SSG_R46 --> SSG_R48
   SSG_R47 --> SSG_R48
   SSG_R48 --> SSG_G19
+  SSG_G05 --> SSG_R49
+  SSG_R17 --> SSG_R49
+  SSG_R09 --> SSG_R49
+  SSG_R03 --> SSG_R49
+  SSG_R07 --> SSG_R49
+  SSG_R44 --> SSG_R49
+  SSG_R18 --> SSG_R49
+  SSG_R49 --> SSG_R19
+  SSG_R49 --> SSG_R25
 ```
 
 G02 accepts recovered core play. R42 adds the bundled content seam, while G03 and R09 define advanced physics and replay inputs. R44 proves advanced contact behavior, and G04 accepts playable advanced lessons. In parallel, G05 defines the economic rules, R17 supplies transactions and R43 supplies a shared loadout evaluator. They converge at G06 through the shop, equipment, progression and reward flows.
 
 G07 accepts manual authoring, legal witnesses, generated levels and local pack installation. The commercial, pack and competition branches retain their sandbox/pilot acceptance and separate production authorization. G14 → R41 → G15 is the offline-only candidate path. R45, R46 and R47 join R41 at R48 for comprehensive candidate review in G19.
+
+R49 implements the SSG-23 coin amendment after G05, R17, R09, R03, R07, R44 and R18. It directly blocks R19 and R25. R21 inherits it through R19 → R20 → R21, covering earned-coin slot acquisition without a redundant direct edge.

@@ -24,3 +24,7 @@ All defaults below are proposals. Human gates record approved numeric rules and 
 |PD18|Environment and operator approval for enabled production capabilities|Approve each relevant production configuration independently of sandbox/pilot acceptance. Include support ownership, recovery authority, candidate evidence and release feature flags. Keep signing, deployment, transactions and submission separately controlled.|G16–G19, R45–R48|
 
 One flight contacting all targets follows the refined brief default. Original target wording supports it. Bazel remains optional and has no demonstrated need. Download and online service requirements stay in the roadmap despite the original backend-free preference. Decisions describe those tensions explicitly.
+
+## SSG-23 coin amendment
+
+The approved physical pickup and declining availability concept in [the application decision](../../../ssg/docs/requirements/decisions/SSG-23-core-gameplay-decisions.md) supersedes conflicting PD03 proposals above. Persistent per-coin rewards remain the intended economy model. R03 keeps its interim P1 settlement while R49 adds the final acquisition mechanic after G05/SSG-46. The source’s proposed retry indexing, lifecycle, cap/claimed coin handling, award timing, random commitment, legacy migration and score-only behavior remain open. G05 supplies the definitive decision table and budgets before R49 is authorized.

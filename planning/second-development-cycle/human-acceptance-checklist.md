@@ -34,6 +34,7 @@ Use the exact build or rules revision. Record owner, date, device/OS, expected o
 - [ ] Approve PD03 and PD06–PD11 together with PD17. Supply numeric, score-derived XP rules and penalty examples, a stage-by-stage earned coin budget and prices, routes to all eligible catalogue families and both sequential slots from a fresh save and a completed zero-award save. Decide exact temporary limits, life, free seasonal acquisition, refund and operation recovery rules. Explicitly defer any unspecified item.
 - [ ] Record an explicit acceptance or rejection and any approved scope exceptions. Retain this evidence under owner control.
 - [ ] Copy applicable rules and examples into the dependent Jira issue or versioned SSG documentation. Leave a rejected, deferred or cancelled scope blocking.
+- [ ] Review the approved SSG-23 document §3 and sign off all open coin operational choices. Record retry-index examples, when history increments/resets, prepared-outcome commit, claim/cap rules versus 3/2/1, award-on-failure, stable candidate identity, legacy compensation and attainable coin/XP/star/shop/slot outcomes. Carry this decision table into R49 before Ready.
 
 ## SSG-G06 — Accept complete offline game and economy
 
@@ -41,6 +42,7 @@ Use the exact build or rules revision. Record owner, date, device/OS, expected o
 - [ ] Inspect SSG-R25 on the named revision. Attach observed outcomes, especially setup/cancellation/recovery results required by the ticket.
 - [ ] Record an explicit acceptance or rejection and any approved scope exceptions. Retain this evidence under owner control.
 - [ ] Copy applicable rules and examples into the dependent Jira issue or versioned SSG documentation. Leave a rejected, deferred or cancelled scope blocking.
+- [ ] Use the R49/R25 build to observe real contact versus avoidance, three/two/one early scheduled coins, later reproducible spawn and no-spawn, OS quit/relaunch and back navigation without reroll, exact-once wallet grants and migrated save recovery. Demonstrate earning then buying/equipping and both permanent slots. Compare score, XP, stars and wallet separately using G05 expected values.
 
 ## SSG-G07 — Accept GUI designer and generated content
 

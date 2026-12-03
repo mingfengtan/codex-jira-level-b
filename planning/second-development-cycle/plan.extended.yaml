@@ -1106,10 +1106,15 @@ epics:
       slots from a fresh save and a completed zero-award save. Decide exact temporary limits, life, free seasonal
       acquisition, refund and operation recovery rules. Explicitly defer any unspecified item.
     - Record affirmative acceptance and evidence before marking the gate Done. Rejected, deferred and cancelled
-      outcomes stay blocking. Transfer applicable decision values to dependent Jira issues or versioned SSG
-      docs available in worktrees.
+      outcomes stay blocking. Transfer applicable decision values to dependent Jira issues or versioned SSG docs
+      available in worktrees.
     - Before authorizing a dependent issue, use the live link and owner approval checks in the import runbook.
       The Ready and codex-ready conditions still apply to each approved executable issue.
+    - Reconcile the approved SSG-23 PD03 concept before authorizing R49. Explicitly decide n/retry indexing,
+      attempt and prepared-outcome lifecycle/reset, stable claims and spawn caps versus literal 3/2/1 availability,
+      failed-flight award timing, candidate selection/randomness, claimed-coin scoring, migration/compensation
+      and attainable shop/slot budgets. Attach numeric and legacy examples to R49. Proposed examples in the source
+      remain unapproved until this decision.
     depends_on:
     - SSG-G02
     type: Task
@@ -1199,11 +1204,14 @@ epics:
       four jet ball variants, counter cards and approved life items with any explicit exception. Show prices,
       eligibility and resulting balance.
 
-      Implementation boundary — Use the shared eligibility evaluator and transactional ledger. No financial
-      or online integration.
+      Implementation boundary — Use the shared eligibility evaluator and transactional ledger. No financial or
+      online integration.
 
       Prerequisites — SSG-R17, SSG-R18, SSG-R43. Cite the approved rule examples and build or decision evidence
-      carried into this issue.'
+      carried into this issue.
+
+      Coin acquisition prerequisite — SSG-R49 implements approved PD03. Verify real diminishing pickup rewards
+      before accepting this user flow.'
     acceptance_criteria:
     - Expose an earned-coin shop before Launch. The G05 catalogue lists each purchasable bounce block, fixed
       and adjustable reflector, black hole, gravity and repulsion source, light/heavy and four jet ball variants,
@@ -1217,10 +1225,14 @@ epics:
     - Record the revision, command, environment and actual results. Keep existing regressions passing or include
       a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
       human gate.
+    - Verify purchasing with currency earned through R49 physical pickup and the G05-approved retry/claim rules
+      on fresh and completed-zero-award migrated saves. Display collection and spending separately, retain affordability/rollback
+      behavior, and avoid seeded balances as the only acquisition proof.
     depends_on:
     - SSG-R17
     - SSG-R18
     - SSG-R43
+    - SSG-R49
     type: Task
     priority: High
     subtasks: []
@@ -1401,19 +1413,22 @@ epics:
 
       Observed gap — no integrated progression/equipment evidence
 
-      Expected behavior — Verify an unseeded fresh save and a legitimately completed zero-award legacy save
-      can earn, level, purchase, equip, overcome an eligible prohibition and unlock both permanent slots without
+      Expected behavior — Verify an unseeded fresh save and a legitimately completed zero-award legacy save can
+      earn, level, purchase, equip, overcome an eligible prohibition and unlock both permanent slots without
       a paid prerequisite. Exercise temporary cards, lives and free rewards.
 
       Implementation boundary — Use normal acquisition routes and production fixtures. Keep operational approval
       and actual playtest on G06.
 
-      Prerequisites — SSG-R18, SSG-R20, SSG-R21, SSG-R22, SSG-R23, SSG-R24. Cite the approved rule examples
-      and build or decision evidence carried into this issue.'
+      Prerequisites — SSG-R18, SSG-R20, SSG-R21, SSG-R22, SSG-R23, SSG-R24. Cite the approved rule examples and
+      build or decision evidence carried into this issue.
+
+      Coin acquisition prerequisite — SSG-R49 implements approved PD03. Verify real diminishing pickup rewards
+      before accepting this user flow.'
     acceptance_criteria:
     - Verify an unseeded fresh save and a legitimately completed zero-award legacy save can earn, level, purchase,
-      equip, overcome an eligible prohibition and unlock both permanent slots without a paid prerequisite.
-      Exercise temporary cards, lives and free rewards.
+      equip, overcome an eligible prohibition and unlock both permanent slots without a paid prerequisite. Exercise
+      temporary cards, lives and free rewards.
     - Automated evidence — Drive game/map/shop through public entry points with real save files. Cover accounting
       under retry, expiry, process kill and recovery, tested catalogue eligibility for each family, and a cold
       offline startup.
@@ -1422,6 +1437,10 @@ epics:
     - Record the revision, command, environment and actual results. Keep existing regressions passing or include
       a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
       human gate.
+    - Run R49 coin acquisition through production flows. Verify optional coin-free win and deliberate pickup,
+      3/2/1 scheduled attempts and deterministic later spawn/no-spawn, G05-approved n and effective cap, failure
+      settlement, persistent count/claims, no duplicate reward or restart reroll, migrated zero-award earning,
+      +10 scoring/XP/stars and actual shop and two-slot spending.
     depends_on:
     - SSG-R18
     - SSG-R20
@@ -1429,6 +1448,7 @@ epics:
     - SSG-R22
     - SSG-R23
     - SSG-R24
+    - SSG-R49
     type: Task
     priority: Highest
     subtasks: []
@@ -1441,14 +1461,18 @@ epics:
       revision, approved rule examples or observed results, and evidence. Prerequisites — SSG-R25.'
     acceptance_criteria:
     - On the accepted platforms complete the fresh and completed-zero-award upgrade flows without seeding coins,
-      stock or XP. Confirm level display, shop, equipment and both slot purchases, counter limits, expiry,
-      life and seasonal reward. Kill/reopen the app offline and verify wallet, XP, bests and ownership. Record
-      expected and observed totals and dispositions for failed or unavailable checks.
+      stock or XP. Confirm level display, shop, equipment and both slot purchases, counter limits, expiry, life
+      and seasonal reward. Kill/reopen the app offline and verify wallet, XP, bests and ownership. Record expected
+      and observed totals and dispositions for failed or unavailable checks.
     - Record affirmative acceptance and evidence before marking the gate Done. Rejected, deferred and cancelled
-      outcomes stay blocking. Transfer applicable decision values to dependent Jira issues or versioned SSG
-      docs available in worktrees.
+      outcomes stay blocking. Transfer applicable decision values to dependent Jira issues or versioned SSG docs
+      available in worktrees.
     - Before authorizing a dependent issue, use the live link and owner approval checks in the import runbook.
       The Ready and codex-ready conditions still apply to each approved executable issue.
+    - Accept the final PD03 implementation from R49 and R25 on the named build. Observe actual pickups and deliberate
+      avoidance, first/second/third scheduled availability, prepared later spawn/no-spawn across OS restart,
+      persistent count/claims, the approved failure award policy, legacy recovery and earning→shop→two permanent
+      slots. Record expected and observed wallet, attempt score, XP and stars independently.
     depends_on:
     - SSG-R25
     type: Task
@@ -1484,6 +1508,93 @@ epics:
     depends_on:
     - SSG-G05
     - SSG-R09
+    type: Task
+    priority: High
+    subtasks: []
+  - id: SSG-R49
+    summary: Implement physical coin acquisition and diminishing retry rewards
+    description: 'Stable plan ID — SSG-R49.
+
+      Codex-executable only after G05 (mapped Jira SSG-46) records the remaining PD03 decisions and normal Ready
+      plus codex-ready authorization is granted. Requirements REQ-ECON-001 REQ-ECON-007 REQ-SCORE-001 REQ-SCORE-002 REQ-SCORE-004
+      REQ-PLAY-007 REQ-QUALITY-003 REQ-QUALITY-004.
+
+      Approved source — ssg/docs/requirements/decisions/SSG-23-core-gameplay-decisions.md §3. Read the actual
+      approved document revision in the worktree and attach the G05 rule table to this issue before authorization.
+
+      Gap — current P1 pickup/scoring primitives and first-win currency policy do not implement the approved
+      diminishing spawn schedule, persistent per-coin economy, durable attempt history or restart-safe probability
+      outcomes.
+
+      Expected behavior — physical ball contact acquires visible coins on optional trajectories. Initial, second
+      and third attempts schedule three, two and one coin respectively. Subsequent attempts schedule one coin
+      with probability 2/n and otherwise zero, using the retry-count definition explicitly approved at G05.
+
+      Decision boundary — G05 must settle retry indexing and increment/reset lifecycle, prepared-attempt behavior,
+      stable coin identities and candidate selection, interaction of claimed coins with the 3/2/1 schedule, reward
+      budget or cap, award timing on failed flights, score-only pickup policy, legacy migration/compensation,
+      star attainability and legitimate earning routes. The document''s suggested first-attempt retry count zero
+      and fourth-attempt 2/3 are examples awaiting approval, not final semantics. Conflicting spawn/claim requirements
+      keep this task unready until resolved.
+
+      Architecture — reuse CoinState, ShotSession contact handling, versioned definitions/replays, the R17 durable
+      attempt/transaction owner and R44 contact contract. Persist the prepared spawn outcome/seed, stable candidate
+      and claim identities, count and rules version atomically at the approved lifecycle boundary before a presented
+      opportunity can be rerolled. Recovery and duplicate settlement must use the same attempt identity.
+
+      Compatibility — keep +10 attempt-score points per distinct collected coin, score-derived XP, derived stars,
+      historical achievements and spendable currency distinct. R03 retains interim P1 settlement until this G05-approved
+      migration. Merely winning never credits untouched coins. Preserve supported old saves and archived replay
+      behavior.
+
+      Prerequisites — SSG-G05, SSG-R17, SSG-R09, SSG-R03, SSG-R07, SSG-R44, SSG-R18. R17 supplies storage/settlement;
+      R09 replay/format; R44 contacts; R03 scoring compatibility; R07 optional-route calibration; R18 player
+      XP integration. Scope is this coin-acquisition mechanic and its production content, data, tests and recovery
+      changes in one reviewable PR. Human playtest acceptance is G06.'
+    acceptance_criteria:
+    - Before Ready, G05 supplies a signed-off decision table for every unresolved PD03 interaction, with explicit
+      n values at the fourth and later attempts, count events/reset scope, claimed-coin availability, failed-flight
+      settlement and migration. Implement that table without converting proposed source examples into defaults.
+    - Through normal game entry points, show three scheduled coins on the initial attempt, two on the second
+      and one on the third. Later attempts expose one with probability 2/n or zero using the approved n. If an
+      approved unclaimed-coin cap changes visible counts, test both scheduled and effective counts and cite the
+      explicit owner-approved exception.
+    - Only production physical contact collects each coin once per attempt. A win without contact grants no currency
+      for untouched coins. Authored calibration levels have a successful coin-free trajectory and at least one
+      feasible intentional collection trajectory, with witnesses and optional-route guidance. A coin-contacting
+      flight that later fails follows G05 award timing exactly.
+    - Persist per-level attempt history, prepared opportunity identity, spawn outcome/seed and coin claim identities
+      under the approved rules. Reopening, back navigation, reloading before Launch, retrying saves, or killing
+      and restarting the process at each approved boundary cannot reroll the same opportunity, reset history
+      or double-credit currency. Tests cover both spawn and no-spawn outcomes.
+    - Automated tests use controllable deterministic random samples to check the approved 2/n threshold and boundary
+      outcomes without flaky frequency assertions. Verify exact early schedule, approved indexing/reset examples,
+      stable claim deduplication across attempts, concurrent/repeated settlement, failed writes and crash recovery
+      before and after commit.
+    - Versioned production replays record or deterministically resolve the same coin identities, layout, spawn
+      decision and timed inputs independently of mutable player state. Replaying in the verification/editor harness
+      does not mutate the real wallet, count or claim history. Cover batching equivalence, incompatible versions
+      and archived fixtures.
+    - Migrate supported v1–v3 and intervening R17 save formats with fixtures for a missing/empty save, claimed
+      and unclaimed states, full balance, completed zero-award legacy data, corruption and unsupported future
+      data. Preserve readable data on failure, avoid invented historical coin claims and apply only the approved
+      legacy compensation.
+    - Production HUD/result award breakdown shows exactly +10 attempt points per distinct contact and the actual
+      wallet settlement separately. Test XP, star thresholds and achievable score opportunities against the approved
+      spawn/claim policy, preserve versioned historical bests, and demonstrate a legitimate fresh and completed-zero-award
+      earning path to an item and both permanent slots at approved costs.
+    - Provide focused domain, replay, migration and public UI integration results plus runnable operator scenarios
+      for physical collection versus avoidance, attempts 1–3, deterministic later spawn/no-spawn, OS kill/relaunch
+      and earn→buy→equip/card-slot flows. G06 records actual device observations. Existing regression suites
+      pass or carry specific reviewed compatibility updates.
+    depends_on:
+    - SSG-G05
+    - SSG-R17
+    - SSG-R09
+    - SSG-R03
+    - SSG-R07
+    - SSG-R44
+    - SSG-R18
     type: Task
     priority: High
     subtasks: []

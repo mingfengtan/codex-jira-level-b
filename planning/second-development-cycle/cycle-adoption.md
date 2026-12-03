@@ -42,10 +42,14 @@ The independent review found that an identifier in the trace matrix could coexis
 
 The offline plan is the recommended initial scope after import authorization. The first executable issue is R01, projected SSG-21. Begin with the existing verification harness and recovered gameplay. G01 and G05 request decisions on values and thresholds. Those values are intentionally left to the owner rather than set in the YAML by this revision.
 
-## Validation
+## Validation before the coin amendment
 
 Both revised YAML files passed the repository schema and the actual `validate-plan` CLI. I compared the original Epic metadata and all task objects, checked that the original plan and ledger hashes matched the audited baseline, and verified all 20 existing IDs and 30 original links. Every previously proposed stable ID is retained. The offline plan is an exact Epic-prefix subset of extended. The offline plan contains 64 total issues with 117 dependencies, and the extended plan contains 95 total issues with 163 dependencies. The index matches creation order, the graph matches the 133 new edges in extended, all 72 requirement IDs resolve and all 19 owner gates have checklist entries.
 
 The actual `apply_plan` function ran with an in-memory Jira adapter and a temporary copy of the original ledger. It created 44 offline issues, added 31 on upgrade to comprehensive and added zero on reapply. Every created blocker endpoint and projection matched the revised index. The first issue was R01, projected SSG-21. This check exercises serialized import and staged-ledger reuse. Jira allocation, site workflows and the operator approval checks are live controls outside the simulation.
 
 No application/runtime changes were part of this planning revision. Native behavior and human acceptance remain work for the respective tickets and gates.
+
+## SSG-23 coin amendment
+
+R49 adds the approved physical pickup and diminishing retry schedule. G05 retains all unresolved operating choices. [Incremental changes, Jira update requirements and current validation](coin-acquisition-extension.md) supersede earlier counts and forecasts above.

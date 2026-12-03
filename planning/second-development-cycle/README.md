@@ -4,8 +4,8 @@ Start with the [revised requirements and acceptance proofs](cycle-adoption.md), 
 
 |Cumulative plan|New Epics|Executable tasks|Human gates|Projected new issues|
 |---|---:|---:|---:|---:|
-|[Offline](plan.offline.yaml)|4|33|7|44|
-|[Comprehensive](plan.extended.yaml)|8|48|19|75|
+|[Offline](plan.offline.yaml)|4|34|7|45|
+|[Comprehensive](plan.extended.yaml)|8|49|19|76|
 
 The first new executable issue is SSG-R01 under mapped Epic SSG-E04. SSG-21 is its forecast. Additional tasks change some later forecasts. Use the [current issue index](issue-index.md) for stable IDs, and the staged ledger for actual Jira keys. Original task objects and Epic metadata are preserved, and only R01 is appended to an original Epic.
 
@@ -54,3 +54,7 @@ Human gates are Jira Tasks under the supported schema. Assign each G issue to th
 3. Run the reviewed issue once, then retain the human PR review and merge process. Verify the applicable evidence and explicitly accept each G issue before closing it. Resume unattended processing of gated work only if an approved Jira workflow or scheduler control independently enforces gate identity, required link existence and affirmative owner acceptance.
 
 Use the offline path through G06 for complete offline play. Designer acceptance is G07. G14 → R41 → G15 applies to an offline candidate. Commercial, download and contest production preparation each have their own requirements and gate. G19 applies to the full feature-enabled candidate. Submission, service activation, account creation and expenditure require their explicit owner decisions.
+
+## Physical coin acquisition extension
+
+The staged ledger now contains 64 imported IDs. [The incremental coin extension instructions](coin-acquisition-extension.md) describe R49, required imported-ticket body updates, nine new dependency links, validation and the exact staged apply commands. Preserve this existing staged ledger when applying.
