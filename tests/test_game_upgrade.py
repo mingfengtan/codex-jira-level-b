@@ -13,7 +13,10 @@ class TestGameUpgrade(unittest.TestCase):
         self.tmp = TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.sample = Path(__file__).resolve().parent.parent / 'plan.example.game.yaml'
+        scheduler_root = Path(__file__).resolve().parent.parent
+        self.sample = scheduler_root / 'planning' / 'examples' / 'plan.example.game.yaml'
+        if not self.sample.is_file():
+            self.sample = scheduler_root / 'plan.example.game.yaml'
 
     def test_sample_game_plan_16_items_and_p0_p1_only(self):
         plan = read_plan(self.sample)

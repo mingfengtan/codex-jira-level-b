@@ -138,7 +138,7 @@ class ReviewTests(unittest.TestCase):
         def agent(cfg, state, path, prompt, role, output, schema=None):
             self.assertEqual(role,'review')
             self.assertTrue(schema)
-            output.write_text(json.dumps({'verdict':'pass','summary':'No issues','findings':[]}))
+            output.write_text(json.dumps({'verdict':'pass','summary':'No issues','findings':[], 'coverage_gaps':[], 'prior_dispositions':[]}))
             state['review_completed']=True
         with patch.object(rev,'repository_name',return_value='a/b'), \
              patch.object(rev,'pr_info',return_value=self.info), \
@@ -177,7 +177,7 @@ class ReviewTests(unittest.TestCase):
         captured=[]
         def agent(cfg,state,path,prompt,role,output,schema=None):
             captured.append(state.get('review_session'))
-            output.write_text(json.dumps({'verdict':'pass','summary':'new','findings':[]}))
+            output.write_text(json.dumps({'verdict':'pass','summary':'new','findings':[], 'coverage_gaps':[], 'prior_dispositions':[]}))
         with patch.object(rev,'repository_name',return_value='a/b'), \
              patch.object(rev,'pr_info',return_value=self.info), \
              patch.object(rev,'begin_worktree',return_value=self.fake_path), \

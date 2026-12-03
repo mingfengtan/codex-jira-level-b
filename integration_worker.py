@@ -195,8 +195,9 @@ def perform_stage(cfg, state: dict, rw) -> None:
         rw.forget_worktree(cfg, path)
         review_path = rw.review_dir(cfg) / "worktrees" / f"{key}-review"
         rw.forget_worktree(cfg, review_path)
+        rw.archive_review(state)
         state.update(review_running_sha=None, reviewed_sha=None, review_session=None,
-                     review_completed=False, result=None, fix_session=None,
+                     review_mode="initial", review_completed=False, result=None, fix_session=None,
                      fix_completed=False, integration_session=None,
                      integration_completed=False)
         rw.stage_to(cfg, state, "review")

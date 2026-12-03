@@ -3,6 +3,7 @@
 The API rejects schemas containing optional properties on *any* object level.
 """
 import copy
+from pathlib import Path
 import unittest
 
 from jsonschema import Draft202012Validator
@@ -44,7 +45,11 @@ class StrictCodexSchemaTests(unittest.TestCase):
         self.assertNotIn("phase", epic_item["required"])
 
     def test_generated_full_plan_validates_with_strict_schema(self):
-        plan = read_plan(__import__('pathlib').Path(__file__).resolve().parent.parent / 'plan.example.game.yaml')
+        root = Path(__file__).resolve().parent.parent
+        sample = root / 'planning' / 'examples' / 'plan.example.game.yaml'
+        if not sample.is_file():
+            sample = root / 'plan.example.game.yaml'
+        plan = read_plan(sample)
         # Codex's output must have all fields, including empty subtasks.
         for epic in plan["epics"]:
             for task in epic["tasks"]:

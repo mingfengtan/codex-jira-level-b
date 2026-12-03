@@ -88,7 +88,8 @@ class ReviewRunTests(unittest.TestCase):
 
     def test_stops_when_budget_is_exhausted_during_review(self):
         self.s.update(stage='publish', reviewed_sha=self.sha,fix_rounds=2,
-                      result={'verdict':'changes_requested','summary':'issue remains','findings':[]})
+                      result={'verdict':'changes_requested','summary':'issue remains','findings':[
+                          {'id':'F1','severity':'high','path':'lib/game.dart','line':1,'body':'Unresolved blocker'}]})
         with patch.object(rev,'repository_name',return_value='a/b'), \
              patch.object(rev,'pr_info',return_value=self.info), \
              patch.object(rev,'publish_review'), \
