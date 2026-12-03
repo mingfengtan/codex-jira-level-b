@@ -1110,11 +1110,17 @@ epics:
       available in worktrees.
     - Before authorizing a dependent issue, use the live link and owner approval checks in the import runbook.
       The Ready and codex-ready conditions still apply to each approved executable issue.
-    - Reconcile the approved SSG-23 PD03 concept before authorizing R49. Explicitly decide n/retry indexing,
-      attempt and prepared-outcome lifecycle/reset, stable claims and spawn caps versus literal 3/2/1 availability,
-      failed-flight award timing, candidate selection/randomness, claimed-coin scoring, migration/compensation
-      and attainable shop/slot budgets. Attach numeric and legacy examples to R49. Proposed examples in the source
-      remain unapproved until this decision.
+    - 'Confirm the approved SSG-23 PD03 concept before R49 authorization: board coins are acquired by physical
+      ball-to-coin contact, collection is optional, and completion without contact awards no pickup currency.
+      Initial, second and third attempts provide three, two and one coin subject only to an explicit owner-approved
+      unclaimed-coin policy. Later attempts offer one with probability 2/n or zero. Preserve ten attempt-score
+      points per distinct contact and separate attempt score, wallet and player XP.'
+    - 'Record concrete numerical and legacy examples for all remaining PD03 decisions before authorizing R49:
+      exact n/retry indexing, whether actual Launch alone increments history, persistence/reset after restart
+      and success, prepared-opportunity and cancellation lifecycle, stable coin identities and repeat eligibility,
+      exact versus capped 3/2/1 availability, position/outcome selection and persistence, award timing and failed-flight
+      retention, claimed-coin scoring, legacy migration/compensation and financially reachable shop/slot budgets.
+      Prevent restart/re-entry rerolls. Proposed source examples remain unapproved until this decision.'
     depends_on:
     - SSG-G02
     type: Task
@@ -1437,10 +1443,19 @@ epics:
     - Record the revision, command, environment and actual results. Keep existing regressions passing or include
       a reviewed fixture change and compatibility rationale. Record any operator-only verification on the linked
       human gate.
-    - Run R49 coin acquisition through production flows. Verify optional coin-free win and deliberate pickup,
-      3/2/1 scheduled attempts and deterministic later spawn/no-spawn, G05-approved n and effective cap, failure
-      settlement, persistent count/claims, no duplicate reward or restart reroll, migrated zero-award earning,
-      +10 scoring/XP/stars and actual shop and two-slot spending.
+    - Run R49 through the production application and physics. Verify approved effective 3/2/1 availability for
+      attempts 1–3 and later 2/n spawn/no-spawn using controlled deterministic random inputs and approved n.
+      Demonstrate physical contact as the only pickup-currency source, a coin-free successful trajectory with
+      zero pickup currency, and a playable intentional collection route. Each distinct contact adds exactly ten
+      attempt-score points.
+    - Verify claimed-coin reward deduplication, approved settlement after a pickup followed by failure, persistent
+      counts/coin identities and prepared outcomes across restart, level re-entry and cancellation, no probability
+      reroll exploit, deterministic replay parity, interruption-safe wallet writes and migration/recovery of
+      supported saves. Compare wallet settlement, attempt score, XP and stars separately.
+    - Using legitimate gameplay earnings, purchase shop equipment and contribute to both permanent slot unlocks.
+      Demonstrate attainable earning/spending from fresh and completed zero-award legacy saves without injected
+      funds. Supply deterministic probability/threshold evidence for G06 so human acceptance requires no hundreds-attempt
+      probability sampling.
     depends_on:
     - SSG-R18
     - SSG-R20
@@ -1469,10 +1484,14 @@ epics:
       available in worktrees.
     - Before authorizing a dependent issue, use the live link and owner approval checks in the import runbook.
       The Ready and codex-ready conditions still apply to each approved executable issue.
-    - Accept the final PD03 implementation from R49 and R25 on the named build. Observe actual pickups and deliberate
-      avoidance, first/second/third scheduled availability, prepared later spawn/no-spawn across OS restart,
-      persistent count/claims, the approved failure award policy, legacy recovery and earning→shop→two permanent
-      slots. Record expected and observed wallet, attempt score, XP and stars independently.
+    - On the exact R49/R25 build, observe approved initial and reduced retry coin availability, a coin-free win,
+      an intentionally coin-collecting trajectory, visible score/wallet changes and a pickup followed by failure
+      with the approved retention policy. Quit/restart and re-enter/cancel repeatedly to verify count, claim
+      history and wallet consistency without spawn exploits.
+    - Purchase equipment using legitimate gameplay earnings and assess the complete earning/spending and two-slot
+      path for enjoyment and reasonable attainability. Review R25 deterministic probability evidence instead
+      of requiring hundreds of manual attempts. Record accepted build revision, expected/observed wallet, score,
+      XP and stars, evidence and unresolved limitations.
     depends_on:
     - SSG-R25
     type: Task

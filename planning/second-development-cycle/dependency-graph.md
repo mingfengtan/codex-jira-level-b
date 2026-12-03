@@ -153,3 +153,30 @@ G02 accepts recovered core play. R42 adds the bundled content seam, while G03 an
 G07 accepts manual authoring, legal witnesses, generated levels and local pack installation. The commercial, pack and competition branches retain their sandbox/pilot acceptance and separate production authorization. G14 → R41 → G15 is the offline-only candidate path. R45, R46 and R47 join R41 at R48 for comprehensive candidate review in G19.
 
 R49 implements the SSG-23 coin amendment after G05, R17, R09, R03, R07, R44 and R18. It directly blocks R19 and R25. R21 inherits it through R19 → R20 → R21, covering earned-coin slot acquisition without a redundant direct edge.
+
+## Coin acquisition and acceptance flow
+
+The R49 links were added with the coin-plan extension. The current staged mapping identifies R49 as **SSG-65**. Its seven prerequisites remain G05, R17, R09, R03, R07, R44 and R18. G05 is the owner decision gate for unresolved retry indexing, settlement, claims, spawn persistence and migration rules.
+
+This focused view highlights the direct coin dependencies and the existing shop/card and integration/acceptance chains. The complete graph above retains the other prerequisites of each issue.
+
+```mermaid
+graph LR
+  SSG_G05["G05 · SSG-46<br/>Owner economy approval"] --> SSG_R49["R49 · SSG-65<br/>Physical coin acquisition"]
+  SSG_R17["R17 · SSG-47<br/>Durable attempt transactions"] --> SSG_R49
+  SSG_R09["R09 · SSG-34<br/>Content and replay definitions"] --> SSG_R49
+  SSG_R03["R03 · SSG-25<br/>Scoring compatibility"] --> SSG_R49
+  SSG_R07["R07 · SSG-29<br/>Optional collection routes"] --> SSG_R49
+  SSG_R44["R44 · SSG-44<br/>Contact compatibility"] --> SSG_R49
+  SSG_R18["R18 · SSG-48<br/>Player XP integration"] --> SSG_R49
+  SSG_R49 --> SSG_R19["R19 · SSG-49<br/>Earned-coin shop"]
+  SSG_R19 --> SSG_R20["R20 · SSG-50<br/>Equipment placement"]
+  SSG_R20 --> SSG_R21["R21 · SSG-51<br/>Counter cards and permanent slots"]
+  SSG_R49 --> SSG_R25["R25 · SSG-55<br/>Integrated economy verification"]
+  SSG_R21 --> SSG_R25
+  SSG_R25 --> SSG_G06["G06 · SSG-56<br/>Owner offline acceptance"]
+```
+
+R49 directly blocks the shop and integrated verification. Card-slot work inherits R49 through the shop and equipment tasks. G06 stays blocked by R25. The 2026-12-03 Jira criteria updates required no link changes because these links were already present. The live audit at that time reported all 126 staged dependencies OK.
+
+The diagram was checked against all three current YAML plans and the staged mapping. The complete graph contains all 142 Cycle 2 prerequisite edges from the extended plan. The staged offline plan contains 126 total dependencies, including the 30 original edges retained in YAML. The human gates require affirmative owner acceptance before downstream authorization.

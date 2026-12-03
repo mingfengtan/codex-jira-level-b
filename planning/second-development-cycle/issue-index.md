@@ -1,6 +1,6 @@
 # Proposed Jira issue index
 
-Keys for mapped items below are taken from application-stage/plan.applied.json. Unmapped keys are projections assuming SSG-64 remains the highest allocated key and no concurrent creation. The staged offline import adds only R49, projected SSG-65. Extended-only imports follow afterward. Stable IDs are authoritative plan references. Row order follows YAML traversal, so existing mapped keys can appear out of numeric order.
+Keys for mapped items below are taken from application-stage/plan.applied.json. Unmapped keys are projections assuming SSG-65 remains the highest allocated key and no concurrent creation. The staged ledger maps R49 to SSG-65, verified live on 2026-12-03. Extended-only imports follow afterward. Stable IDs are authoritative plan references. Row order follows YAML traversal, so existing mapped keys can appear out of numeric order.
 
 |Actual or projected key|Stable ID|Epic|Summary|Priority|Prerequisites|Requirements|Classification|
 |---|---|---|---|---|---|---|---|
@@ -41,7 +41,7 @@ Keys for mapped items below are taken from application-stage/plan.applied.json. 
 |SSG-55|SSG-R25|SSG-E07|Verify integrated economy and complete offline play|Highest|SSG-R18, SSG-R20, SSG-R21, SSG-R22, SSG-R23, SSG-R24, SSG-R49|REQ-CARD-006 REQ-ECON-003 REQ-QUALITY-003 REQ-SCORE-004|Codex-executable|
 |SSG-56|SSG-G06|SSG-E07|[HUMAN ONLY] Accept complete offline game and economy|Highest|SSG-R25|REQ-ECON-003 REQ-PRODUCT-001 REQ-SCORE-004|Human-only|
 |SSG-57|SSG-R43|SSG-E07|Share level restrictions and loadout validation|High|SSG-G05, SSG-R09|REQ-CARD-001 REQ-CARD-002 REQ-DESIGN-002 REQ-ECON-003|Codex-executable|
-|SSG-65 (projected)|SSG-R49|SSG-E07|Implement physical coin acquisition and diminishing retry rewards|High|SSG-G05, SSG-R17, SSG-R09, SSG-R03, SSG-R07, SSG-R44, SSG-R18|REQ-ECON-001 REQ-ECON-007 REQ-PLAY-007 REQ-QUALITY-003 REQ-QUALITY-004 REQ-SCORE-001 REQ-SCORE-002 REQ-SCORE-004|Codex-executable|
+|SSG-65|SSG-R49|SSG-E07|Implement physical coin acquisition and diminishing retry rewards|High|SSG-G05, SSG-R17, SSG-R09, SSG-R03, SSG-R07, SSG-R44, SSG-R18|REQ-ECON-001 REQ-ECON-007 REQ-PLAY-007 REQ-QUALITY-003 REQ-QUALITY-004 REQ-SCORE-001 REQ-SCORE-002 REQ-SCORE-004|Codex-executable|
 |SSG-58|SSG-E08|SSG-E08|P2C level designer and content production|—|—|REQ-DESIGN-001 REQ-DESIGN-002 REQ-DESIGN-003 REQ-DESIGN-004 REQ-DESIGN-005 REQ-DESIGN-006 REQ-QUALITY-004 REQ-RELEASE-001|Epic|
 |SSG-59|SSG-R26|SSG-E08|Build desktop GUI authoring and validated save/export|High|SSG-R42, SSG-R09, SSG-R43|REQ-DESIGN-001 REQ-DESIGN-002|Codex-executable|
 |SSG-60|SSG-R27|SSG-E08|Share interactive playtesting and timed replays|High|SSG-R26, SSG-R15, SSG-R21, SSG-G04|REQ-DESIGN-002 REQ-DESIGN-005 REQ-QUALITY-004|Codex-executable|

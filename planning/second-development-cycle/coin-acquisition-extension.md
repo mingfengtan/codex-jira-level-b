@@ -71,3 +71,11 @@ All three actual validate-plan CLI commands passed the repository schema and sem
 An in-memory Jira adapter exercised the actual apply_plan function using a temporary copy of the 64-issue ledger. It created exactly one Task under SSG-45, projected SSG-65, and nine expected links. Reapplication added zero issues/links. No remote requests were made by the simulation, and the actual staging ledger was not modified.
 
 Offline/staged now contain 65 total issues and 126 edges. Extended contains 96 total issues and 172 edges. The graph matches all declared extension edges, the requirement matrix and YAML resolve 73 IDs including new REQ-ECON-007, and the index preserves actual keys for all already-imported items. Application source, scheduler implementation and checkpoints were not changed. No Jira issue was created or updated.
+
+## Jira synchronization completed 2026-12-03
+
+Updated SSG-46/G05, SSG-55/R25 and SSG-56/G06 directly with additional coin decision and acceptance criteria. Preserved their original rich-text content, status, priority, labels and dependency links and verified each update by rereading it. All three remain To Do with codex-planned. R49 already exists as SSG-65.
+
+The three YAML variants carry the same detailed criteria. The human checklist explicitly uses R25 automated probability evidence while the owner observes representative physical pickup, avoidance, failure, restart and purchase paths. The index now records R49’s actual Jira key. Other traceability, decision and graph records already cover the coin amendment.
+
+All three scheduler validate-plan commands passed. The read-only live dependency audit reported OK for all 126 declared links, including R49 blockers, R49 to R25 and R25 to G06. No link changes were needed. The mapping ledger checksum remained unchanged. Retry indexing, counter lifecycle, claim caps, failure retention/settlement, spawning and legacy budget decisions remain pending owner approval at SSG-46.

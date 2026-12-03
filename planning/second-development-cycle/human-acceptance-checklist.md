@@ -43,6 +43,7 @@ Use the exact build or rules revision. Record owner, date, device/OS, expected o
 - [ ] Record an explicit acceptance or rejection and any approved scope exceptions. Retain this evidence under owner control.
 - [ ] Copy applicable rules and examples into the dependent Jira issue or versioned SSG documentation. Leave a rejected, deferred or cancelled scope blocking.
 - [ ] Use the R49/R25 build to observe real contact versus avoidance, three/two/one early scheduled coins, later reproducible spawn and no-spawn, OS quit/relaunch and back navigation without reroll, exact-once wallet grants and migrated save recovery. Demonstrate earning then buying/equipping and both permanent slots. Compare score, XP, stars and wallet separately using G05 expected values.
+- [ ] Review R25’s controlled deterministic probability evidence. Perform the representative pickup/failure/restart/spend checks in the application and assess reasonable attainability. Record the accepted build and unresolved limitations; hundreds of manual attempts are unnecessary.
 
 ## SSG-G07 — Accept GUI designer and generated content
 
