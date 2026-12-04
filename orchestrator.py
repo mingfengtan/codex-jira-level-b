@@ -1639,6 +1639,19 @@ def main() -> None:
     resume_parser.add_argument("issue_key", help="Jira key, e.g. SSG-8")
     coverage_resume = sub.add_parser("review-resume-coverage", help="Resume completed changes-requested review stopped by v2 coverage check")
     coverage_resume.add_argument("issue_key")
+    prereq = sub.add_parser("review-prerequisites", help="Read declared/live prerequisite evidence without invoking Codex")
+    prereq.add_argument("issue_key")
+    legacy_resume = sub.add_parser("review-resume-blocked-fix", help="Recover a completed legacy V2 fix with explicitly resolved external blockers")
+    legacy_resume.add_argument("issue_key")
+    legacy_resume.add_argument("--plan", type=Path)
+    legacy_resume.add_argument("--sha", required=True)
+    legacy_resume.add_argument("--fix-round", type=int, required=True)
+    legacy_resume.add_argument("--external-blocker", action="append", required=True)
+    legacy_resume.add_argument("--apply", action="store_true")
+    human_resume = sub.add_parser("review-resume-human", help="Resume evidence-blocked review without repeating code repair")
+    human_resume.add_argument("issue_key")
+    human_resume.add_argument("--evidence", type=Path, required=True)
+    human_resume.add_argument("--apply", action="store_true")
     review_retry = sub.add_parser("review-retry", help="Retry a paused review checkpoint")
     review_retry.add_argument("issue_key")
     recover_parser = sub.add_parser("recover", help="Resume a paused job or adopt a pre-upgrade worktree")
@@ -1656,6 +1669,8 @@ def main() -> None:
     # Only explicitly PR-driven operations are Jira-independent. Traditional
     # ticket planning and execution still require complete Jira credentials.
     github_only = (args.command == "review-run" and (args.pr is not None or args.all)) or args.command == "review-status"
+    if args.command == "review-resume-human" and re.fullmatch(r"PR-[a-f0-9]{12}-[1-9][0-9]*", args.issue_key):
+        github_only = True
     cfg = Config.from_env(require_jira=not github_only)
     if args.command == "plan":
         ensure_git_repo(cfg)
@@ -1698,6 +1713,29 @@ def main() -> None:
     elif args.command == "review-resume-coverage":
         import review_worker
         review_worker.review_resume_coverage(cfg, args.issue_key)
+    elif args.command == "review-prerequisites":
+        import review_human
+        if not valid_issue_key(args.issue_key, cfg):
+            raise ValueError("Expected a Jira issue key in the configured project")
+        jira = Jira(cfg)
+        evidence = review_human.prerequisite_context(cfg, {"key": args.issue_key}, jira, jira.issue(args.issue_key))
+        print(json.dumps(evidence, indent=2, ensure_ascii=False))
+        if evidence["controller_blockers"]:
+            raise WorkerError("Prerequisite verification found blockers", "manual")
+    elif args.command == "review-resume-blocked-fix":
+        import review_worker
+        import resume_blocked_fix
+        raw_plan = args.plan or os.getenv("REVIEW_PLAN_PATH", "").strip()
+        if not raw_plan or not re.fullmatch(r"[a-f0-9]{40}", args.sha) or args.fix_round < 1:
+            raise ValueError("Supply --plan (or REVIEW_PLAN_PATH), full SHA, and positive fix round")
+        plan = Path(raw_plan).expanduser()
+        if not plan.is_absolute():
+            plan = ROOT / plan
+        resume_blocked_fix.recover(review_worker.core, review_worker, cfg, args.issue_key,
+                                  plan, args.sha, args.fix_round, args.external_blocker, args.apply)
+    elif args.command == "review-resume-human":
+        import review_worker
+        review_worker.review_resume_human(cfg, args.issue_key, args.evidence, apply=args.apply)
     elif args.command == "review-retry":
         import review_worker
         review_worker.review_recover(cfg, args.issue_key)
