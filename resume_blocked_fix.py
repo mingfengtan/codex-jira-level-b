@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Resume a completed repair blocked only on owner-supplied evidence.
-For the review-completeness v2 + coverage-hotfix scheduler. Default is read-only
+For review contracts V2 and V3 with fix contract V2. Default is read-only
 with respect to checkpoint, Jira, GitHub and worktree (takes worker lock).
 Operator must inspect the patch and verify every external blocker's evidence.
 Does not grant PASS, approve a gate, modify code, commit, push, or invoke Codex.
@@ -34,10 +34,32 @@ def recover(core, rev, cfg, key, plan_path, expected_sha, expected_round, extern
                 'Active process or incomplete review/fix')
         require(s.get('reviewed_sha') == s.get('review_running_sha') == expected_sha and s.get('fix_rounds') == expected_round,
                 'Unexpected saved revision or fix round')
-        require(s.get('fix_contract_version') == 2 and s.get('review_contract_version') == 2, 'Unsupported review contract')
+        version = s.get('review_contract_version')
+        require(s.get('fix_contract_version') == 2 and version in {2, 3}, 'Unsupported review contract')
         require(s.get('source') != 'github' and s.get('jira_key', key) == key, 'Only Jira-backed reviews supported')
         logs = rev.review_dir(cfg) / 'logs'
-        result = rev.load_result(logs / f'{key}.review.json', previous=rev.previous_review(s, expected_sha), require_extended=True)
+        context = read_json(logs / f'{key}.review-context.json')
+        require(context.get('head_sha') == expected_sha, 'Saved context revision mismatch')
+        previous = rev.previous_review(s, expected_sha)
+        owner_ids = set()
+        if version == 3:
+            # A same-HEAD owner re-review may have used a prior review on the
+            # same SHA. Validate against the original context, not a guessed
+            # previous revision after owner_resume_round has been cleared.
+            require('previous_review' in context, 'Missing V3 prior review context')
+            previous = context['previous_review']
+            if previous is not None:
+                require(any(e.get('sha') == previous.get('sha') and e.get('round') == previous.get('round')
+                            and e.get('result') == previous.get('result') and e['round'] < s['review_rounds']
+                            for e in s.get('review_history', [])), 'Prior review context mismatch')
+                owner_ids = {i for e in s.get('owner_evidence', [])
+                             if e['sha'] == previous['sha'] and e['round'] == previous['round']
+                             and e['head_sha'] == expected_sha for i in e['findings']}
+            else:
+                require(not any(e['round'] < s['review_rounds'] for e in s.get('review_history', [])),
+                        'Missing previous review in V3 context')
+        result = rev.load_result(logs / f'{key}.review.json', previous=previous, require_extended=True,
+                                 **({'require_v3': True, 'owner_ids': owner_ids} if version == 3 else {}))
         require(result == s.get('result') and result['verdict'] == 'changes_requested', 'Saved review mismatch')
         report = rev.load_fix_report(logs / f'{key}.fix-report.{expected_round}.json', result)
         blocked = {d['id'] for d in report['dispositions'] if d['status'] == 'blocked'}
@@ -45,11 +67,13 @@ def recover(core, rev, cfg, key, plan_path, expected_sha, expected_round, extern
                 f'Explicit --external-blocker IDs must exactly equal blocked dispositions: {sorted(blocked)}')
         require(any(d['status'] == 'fixed' for d in report['dispositions']), 'No completed code repair to preserve')
         require(all(d['status'] in {'fixed', 'blocked'} for d in report['dispositions']), 'Disputed findings require separate assessment')
-        context = read_json(logs / f'{key}.review-context.json')
         batch = read_json(logs / f'{key}.fix-batch.{expected_round}.json')
         require(context.get('head_sha') == expected_sha and batch.get('reviewed_sha') == expected_sha
                 and batch.get('review_round') == s.get('review_rounds'), 'Saved context/batch revision mismatch')
-        require(batch.get('blocking_findings') == rev.blocking_findings(rev.normalize_findings(result)), 'Batch findings mismatch')
+        require(batch.get('blocking_findings') == rev.repair_findings(rev.normalize_findings(result)), 'Batch findings mismatch')
+        if version == 3:
+            require(batch.get('human_actions') == rev.human_findings(rev.normalize_findings(result)),
+                    'Saved human-action queue mismatch')
         entry = rev.archive_review(s)
         require(entry is not None and entry.get('fix_report') == report, 'Archived fix report mismatch')
         repo = rev.repository_name(cfg)
@@ -102,6 +126,11 @@ def recover(core, rev, cfg, key, plan_path, expected_sha, expected_round, extern
             print(f'  {actual}: {name}; recorded PR: {job.get("pr_url") if job else None}')
             done &= name.casefold() == 'done'
         require(done and jira.dependencies_satisfied(issue), 'Live prerequisites are not all Done/merged (known PRs)')
+        if version == 3:
+            import review_human
+            live = review_human.prerequisite_context(cfg, s, jira, issue)
+            require(Path(live['plan']).resolve() == plan_path.resolve(), 'Active V3 plan differs from recovery plan')
+            require(not live['controller_blockers'], f'V3 prerequisite checks fail: {live["controller_blockers"]}')
         marker = f'Owner disposition for {key} fix round {expected_round}'
         desc = core.plain(issue['fields'].get('description'))
         owner = desc.rsplit(marker, 1)[-1].strip() if marker in desc else ''
@@ -114,7 +143,9 @@ def recover(core, rev, cfg, key, plan_path, expected_sha, expected_round, extern
         print('Blocked findings (operator must verify external-only classification):')
         for d in report['dispositions']:
             if d['status'] == 'blocked':
-                print(f'  {d["id"]}: {d["evidence"]}')
+                finding = next(f for f in result['findings'] if f['id'] == d['id'])
+                print(f'  {d["id"]} [{finding.get("category", "legacy")}] {finding["path"]}:{finding["line"]}: {finding["body"]}')
+                print(f'    Repair report: {d["evidence"]}')
         if not apply:
             print('Preflight finished; no checkpoint changed. Owner evidence must be genuine before --apply.')
             return
@@ -123,6 +154,7 @@ def recover(core, rev, cfg, key, plan_path, expected_sha, expected_round, extern
         entry['owner_recovery'] = {'at': core.instant(), 'head_sha': expected_sha,
                                    'fix_round': expected_round, 'external_blockers': sorted(blocked),
                                    'jira_owner_evidence': owner,
+                                   'review_contract_version': version,
                                    'action': 'operator-authorized resume of existing patch at verification; no finding or gate approved by utility'}
         rev.stage_to(cfg, s, 'fix_verify')
         print(f'Resumed at fix_verify; counters unchanged. Backup: {backup}')
