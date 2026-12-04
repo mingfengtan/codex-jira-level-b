@@ -300,7 +300,14 @@ def review_prompt(cfg, state: dict, context: Path, *, extended: bool) -> str:
                    "Use fixed only with concrete verification evidence and empty current_finding_id. "
                    "For still_open or not_verified, reference an actionable current blocking finding ID. "
                    "coverage_gaps lists only MATERIAL areas you could not review (empty if none); "
-                   "put nonblocking caveats in summary. A material gap requires human assessment, not a PASS. "
+                   "put nonblocking caveats in summary. Distinguish missing material code-review evidence from "
+                   "external CI, device or human acceptance checks explicitly assigned to later gates. "
+                   "For those deferred checks, cite the gate and record them as pending in summary, not as "
+                   "passed. Do not assume deferral merely because a device or Jira is inaccessible. "
+                   "Do not classify lack of independent native execution as a code defect when the approved "
+                   "ticket assigns that evidence to a human gate. Report genuine missing required evidence. "
+                   "Reconcile any prior coverage gaps, citing evidence or authorized deferral. "
+                   "A material gap prevents PASS, but does not prevent repair of known blockers. "
                    "Never assert a previous finding is fixed merely because Agent A claims it.")
     else:
         prompt += " Describe prior dispositions and coverage gaps in the summary (legacy schema)."
@@ -353,7 +360,8 @@ def prepare_fix_batch(cfg, state: dict, repo: str, logs: Path) -> Path:
     batch = {"reviewed_sha": state["reviewed_sha"], "review_round": state["review_rounds"],
              "blocking_finding_count": len(blockers), "blocking_findings": blockers,
              "advisory_findings": [f for f in result["findings"] if f["severity"] not in BLOCKING],
-             "review_summary": result["summary"], "additional_inline_observations": details}
+             "review_summary": result["summary"], "coverage_gaps": result.get("coverage_gaps", []),
+             "additional_inline_observations": details}
     path = write_private_json(logs / f"{state['key']}.fix-batch.{state['fix_rounds']}.json", batch)
     entry = archive_review(state)
     if entry is not None:
@@ -706,9 +714,9 @@ def load_result(path: Path, *, previous: dict | None = None, require_extended: b
     if result["verdict"] == "changes_requested" and not blockers:
         raise core.WorkerError("Reviewer requested changes without blocking findings; advisory-only findings cannot trigger fixes", "manual")
     if extended:
-        # Missing material coverage is not a defect for the fixer to invent a
-        # patch for. Save the raw result and stop for an operator instead.
-        if result["coverage_gaps"]:
+        # A gap prevents approval, but known blockers can still be repaired.
+        # Keep gaps in the result/history and require resolution at re-review.
+        if result["coverage_gaps"] and result["verdict"] == "pass":
             raise core.WorkerError(f"Material review coverage gaps; inspect {path} before approval or repair", "manual")
         dispositions = result["prior_dispositions"]
         refs = [d["ref"] for d in dispositions]
@@ -1122,7 +1130,7 @@ def perform(cfg, s: dict, *, auto_advance: bool = False, deadline: float | None 
             elif phase == "publish":
                 verdict = s["result"]["verdict"]
                 blockers = blocking_findings(s["result"])
-                if (verdict == "pass" and blockers) or s["result"].get("coverage_gaps"):
+                if verdict == "pass" and (blockers or s["result"].get("coverage_gaps")):
                     raise core.WorkerError("Saved review cannot authorize PASS: blocking findings or material coverage gaps; inspect checkpoint", "manual")
                 if verdict == "changes_requested" and not blockers:
                     raise core.WorkerError("Review requests changes without blocking findings; human assessment required", "manual")
@@ -1158,6 +1166,10 @@ def perform(cfg, s: dict, *, auto_advance: bool = False, deadline: float | None 
                               "Address every valid blocking finding together in this round; inspect shared root causes "
                               "and affected code, add focused regression tests. Keep scope narrow and preserve other "
                               "changes. Do not make changes solely to eliminate low/advisory findings. "
+                              "Coverage gaps are pending evidence, not instructions to invent a patch. "
+                              "Do not fabricate human approvals, native tests or CI results. Cite documented "
+                              "evidence or explicit authorized deferral; dispute misclassified findings with "
+                              "evidence and report genuinely blocked findings honestly. "
                               "For each blocking ID report fixed, disputed, or blocked with evidence; do not silently "
                               "skip any. If input is inaccessible or too large to process, explicitly report the "
                               "blocker rather than claiming a complete fix. Do not commit, push, use gh, contact Jira, "
@@ -1663,3 +1675,46 @@ def review_resume_after_human_push(cfg, key: str) -> None:
         stage_to(cfg, s, "review")
         print(f"{key}: manual fix detected ({prior[:12]} -> {current[:12]}); "
               f"independent re-review authorized. Automatic fix budget remains {s['fix_rounds']}", flush=True)
+
+
+def review_resume_coverage(cfg, key: str) -> None:
+    """Explicitly resume a completed review with findings, stopped by v2 coverage check.
+
+    No approval override. Verify same PR HEAD, preserved report and review context;
+    the normal review stage ingests the saved report without a new model invocation.
+    """
+    with core.single_worker_lock(cfg.worktree_root):
+        s = load_state(cfg, key)
+        if not s or s.get("stage") != "manual" or not (s.get("error") or "").startswith("Material review coverage gaps; inspect "):
+            raise ValueError("Only the specific completed-review coverage stop is recoverable here")
+        if s.get("active_pid") or not s.get("review_completed") or s.get("review_contract_version") != 2:
+            raise ValueError("No safely completed v2 review to resume; inspect checkpoint")
+        sha = s.get("review_running_sha")
+        if not sha:
+            raise ValueError("Missing reviewed HEAD in checkpoint")
+        logs = review_dir(cfg) / "logs"
+        out = logs / f"{key}.review.json"
+        context = json.loads((logs / f"{key}.review-context.json").read_text(encoding="utf-8"))
+        if context.get("head_sha") != sha:
+            raise ValueError("Saved review context does not match checkpoint HEAD")
+        result = load_result(out, previous=previous_review(s, sha), require_extended=True)
+        if result["verdict"] != "changes_requested" or not result["coverage_gaps"] or not blocking_findings(result):
+            raise ValueError("Recovery requires an actual saved changes_requested review with blocking findings and gaps")
+        repo = repository_name(cfg)
+        if s.get("repo", repo) != repo or s.get("pr_url", "").rstrip("/") != f"https://github.com/{repo}/pull/{s['pr_number']}":
+            raise ValueError("Review checkpoint belongs to another PR/repository")
+        info = pr_info(cfg, repo, s["pr_number"])
+        validate_pr_target(cfg, repo, info)
+        if info["head"]["ref"] != s["branch"] or info["head"]["sha"] != sha:
+            raise ValueError("PR HEAD changed; cannot replay a stale review")
+        # Do not bypass normal Jira authorization, fix budgets or merge safeguards.
+        jira_key = s.get("jira_key", key if s.get("source") != "github" else None)
+        if jira_key and core.issue_status(core.Jira(cfg).issue(jira_key)).casefold() != cfg.review_status.casefold():
+            raise ValueError("Jira issue is not in the configured review status")
+        backup = logs / f"{key}.coverage-recovery.{time.time_ns()}.json"
+        write_private_json(backup, s)
+        stage_to(cfg, s, "review")
+        print(f"{key}: saved changes_requested review authorized for normal processing at {sha[:12]}; "
+              f"{len(blocking_findings(result))} blockers, {len(result['coverage_gaps'])} pending gaps. "
+              f"Checkpoint backup: {backup}")
+        print("Run review-run for the same issue. No PASS override, no budget reset.")

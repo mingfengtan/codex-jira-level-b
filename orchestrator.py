@@ -1637,6 +1637,8 @@ def main() -> None:
     sub.add_parser("review-status", help="Show independent AI-review checkpoints")
     resume_parser = sub.add_parser("review-resume", help="Re-review a budget-exhausted PR after a human pushes a new commit")
     resume_parser.add_argument("issue_key", help="Jira key, e.g. SSG-8")
+    coverage_resume = sub.add_parser("review-resume-coverage", help="Resume completed changes-requested review stopped by v2 coverage check")
+    coverage_resume.add_argument("issue_key")
     review_retry = sub.add_parser("review-retry", help="Retry a paused review checkpoint")
     review_retry.add_argument("issue_key")
     recover_parser = sub.add_parser("recover", help="Resume a paused job or adopt a pre-upgrade worktree")
@@ -1693,6 +1695,9 @@ def main() -> None:
     elif args.command == "review-resume":
         import review_worker
         review_worker.review_resume_after_human_push(cfg, args.issue_key)
+    elif args.command == "review-resume-coverage":
+        import review_worker
+        review_worker.review_resume_coverage(cfg, args.issue_key)
     elif args.command == "review-retry":
         import review_worker
         review_worker.review_recover(cfg, args.issue_key)
