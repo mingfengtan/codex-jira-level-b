@@ -1508,11 +1508,15 @@ def can_recheck_failed_ci(state: dict) -> bool:
 
 
 def review_quota_jobs(cfg):
+    open_prs = None
     for path in review_dir(cfg).glob("*.json"):
         if valid_review_key(cfg, path.stem):
             state = load_state(cfg, path.stem)
             if state.get("failure_kind") == "quota" and state.get("stage") not in {"manual", "passed"}:
-                yield state
+                if open_prs is None:
+                    open_prs = set(list_open_prs(cfg))
+                if state["pr_number"] in open_prs:
+                    yield state
 
 
 def review_once(cfg, dry_run: bool = False, already_locked: bool = False) -> None:
@@ -1523,10 +1527,16 @@ def review_once(cfg, dry_run: bool = False, already_locked: bool = False) -> Non
             print("Quota-paused coding job exists; skipping review")
             return
         quota_keys = {s["key"] for s in review_quota_jobs(cfg)}
+        open_prs = None
         for job in jobs:
             if job["stage"] != "complete" or not job.get("pr_url") or (quota_keys and job["key"] not in quota_keys):
                 continue
             state = load_state(cfg, job["key"]) or create_state(cfg, job)
+            if state["stage"] != "passed":
+                if open_prs is None:
+                    open_prs = set(list_open_prs(cfg))
+                if state["pr_number"] not in open_prs:
+                    continue
             try:
                 migrating = migrate_review_state(cfg, state, dry_run=dry_run)
             except core.WorkerError as exc:
@@ -2157,10 +2167,16 @@ def review_run(cfg, *, issue_key: str | None = None, pr: int | None = None,
         selected = None
         paused = []
         quota_keys = {s["key"] for s in review_quota_jobs(cfg)}
+        open_prs = None
         for job in jobs:
             if (issue_key and job["key"] != issue_key) or (quota_keys and job["key"] not in quota_keys):
                 continue
             state = load_state(cfg, job["key"]) or create_state(cfg, job)
+            if not issue_key and state["stage"] != "passed":
+                if open_prs is None:
+                    open_prs = set(list_open_prs(cfg))
+                if state["pr_number"] not in open_prs:
+                    continue
             try:
                 migrating = migrate_review_state(cfg, state, dry_run=dry_run)
             except core.WorkerError as exc:

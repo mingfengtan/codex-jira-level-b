@@ -1,6 +1,8 @@
 """Exercise autonomous scheduling, delivery, current context and legacy migration offline."""
 
+from contextlib import redirect_stdout
 from copy import deepcopy
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -118,6 +120,43 @@ class EngineeringDeliveryTests(unittest.TestCase):
             core.main()
         coding.assert_called_once_with(self.cfg, dry_run=True, already_locked=True)
         reviewer.assert_called_once_with(self.cfg, dry_run=True, already_locked=True)
+
+    def test_tick_previews_ready_ticket_and_skips_merged_pr_without_review_checkpoint(self):
+        old = core.new_job(self.cfg, issue("SSG-2", status="Done", labels=[]))
+        old.update(stage="complete", pr_url="https://github.com/a/b/pull/1")
+        core.persist_job(self.cfg, old)
+        ready = issue("SSG-28")
+        jira = Mock()
+        jira.ready_issues.return_value = [ready]
+        jira.issue.return_value = ready
+        jira.dependencies_satisfied.return_value = True
+        output = StringIO()
+        with patch.object(sys, "argv", ["orchestrator.py", "tick", "--dry-run"]), \
+             patch.object(core, "load_env"), patch.object(core.signal, "signal"), \
+             patch.object(core.Config, "from_env", return_value=self.cfg), \
+             patch.object(core, "ensure_git_repo"), patch.object(core, "Jira", return_value=jira), \
+             patch.object(review, "list_open_prs", return_value=[]) as open_prs, \
+             patch.object(review, "perform") as perform, redirect_stdout(output):
+            core.main()
+        self.assertIn("would implement SSG-28", output.getvalue())
+        self.assertIn("No review/fix work due", output.getvalue())
+        self.assertNotIn("would process review for SSG-2", output.getvalue())
+        self.assertIsNone(review.load_state(self.cfg, "SSG-2"))
+        open_prs.assert_called_once_with(self.cfg)
+        perform.assert_not_called()
+
+    def test_review_once_skips_closed_pr_even_with_quota_pause(self):
+        closed = {**self.job, "key": "SSG-2", "branch": "codex/SSG-2",
+                  "pr_url": "https://github.com/a/b/pull/1"}
+        checkpoint = review.create_state(self.cfg, closed)
+        checkpoint.update(stage="fix", failure_kind="quota")
+        review.persist(self.cfg, checkpoint)
+        with patch.object(core, "all_jobs", return_value=[closed, self.job]), \
+             patch.object(review, "list_open_prs", return_value=[self.state["pr_number"]]), \
+             patch.object(review, "perform") as perform:
+            review.review_once(self.cfg)
+        self.assertEqual(perform.call_args.args[1]["key"], self.job["key"])
+        self.assertEqual(review.load_state(self.cfg, closed["key"]), checkpoint)
 
     def test_mapping_rejects_link_direction_and_retired_dependency(self):
         old = {"id": "gate", "summary": "old", "description": "", "acceptance_criteria": [],

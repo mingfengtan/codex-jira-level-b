@@ -482,6 +482,7 @@ class ReviewRunTests(unittest.TestCase):
              patch.object(core, 'single_worker_lock', return_value=nullcontext()), \
              patch.object(core, 'all_jobs', return_value=[self.job]), \
              patch.object(core, 'Jira', Jira), \
+             patch.object(rev, 'list_open_prs', return_value=[self.s['pr_number']]), \
              patch.object(rev, 'perform', side_effect=lambda cfg, state: seen.append(state['stage'])):
             rev.review_once(self.cfg)
         self.assertEqual(seen, ['fix_prepare'])

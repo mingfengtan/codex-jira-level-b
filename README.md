@@ -35,6 +35,8 @@ python3 orchestrator.py review-prerequisites SSG-27
 
 Schedule `tick` on the authenticated worker host with Python, Git, gh, Codex and the application toolchain available. Each tick advances one coding checkpoint and one review checkpoint. `once` advances coding. `review-once` advances one review checkpoint. `review-run` follows the selected checkpoint through fixes and checks within a time budget. Use `--dry-run` for selection or `--max-minutes` to set the budget. `review-resume` and `review-retry` take a positional issue key and forward to the ordinary runner.
 
+The Ready status and `codex-ready` label select new coding work. Automatic review follows open PRs from completed coding jobs and skips closed or merged PRs in both normal runs and previews.
+
 The scheduler prefixes progress and error lines with ISO 8601 UTC timestamps, including when stdout or stderr is redirected to a file.
 
 Set `CODEX_CODING_MODEL` and `CODEX_CODING_EFFORT` in `.env` to pin the model and reasoning effort for Jira ticket coding, including resumed sessions and test repairs before the PR. The worker prints its selection when it starts Codex. A blank model uses the Codex CLI default, and effort defaults to `medium`. Review and review fixes have their own settings.
