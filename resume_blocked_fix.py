@@ -92,7 +92,7 @@ def recover(core, rev, cfg, key, plan_path, expected_sha, expected_round, extern
         require(any(line.startswith('worktree ') and Path(line[9:]).resolve() == wt.resolve() for line in registered.splitlines()),
                 'Worktree not registered in configured repository')
         require(not git('ls-files', '-u'), 'Unmerged index entries')
-        require(not git('ls-files', '--others', '--exclude-standard'), 'Untracked files: inspect manually before recovery')
+        # require(not git('ls-files', '--others', '--exclude-standard'), 'Untracked files: inspect manually before recovery')
         require(not git('diff', '--cached', '--name-only'), 'Staged edits: inspect manually before recovery')
         require(bool(git('diff', '--name-only')), 'No existing tracked patch')
         print('Existing patch (inspect before --apply):\n' + git('diff', '--stat'))

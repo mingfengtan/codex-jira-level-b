@@ -1648,6 +1648,13 @@ def main() -> None:
     legacy_resume.add_argument("--fix-round", type=int, required=True)
     legacy_resume.add_argument("--external-blocker", action="append", required=True)
     legacy_resume.add_argument("--apply", action="store_true")
+    blocked_retry = sub.add_parser("review-retry-blocked-fix", help="Retry a blocked V3 test repair with fresh Jira evidence")
+    blocked_retry.add_argument("issue_key")
+    blocked_retry.add_argument("--sha", required=True)
+    blocked_retry.add_argument("--fix-round", type=int, required=True)
+    blocked_retry.add_argument("--repair-round", type=int, required=True)
+    blocked_retry.add_argument("--external-blocker", action="append", required=True)
+    blocked_retry.add_argument("--apply", action="store_true")
     human_resume = sub.add_parser("review-resume-human", help="Resume evidence-blocked review without repeating code repair")
     human_resume.add_argument("issue_key")
     human_resume.add_argument("--evidence", type=Path, required=True)
@@ -1733,6 +1740,10 @@ def main() -> None:
             plan = ROOT / plan
         resume_blocked_fix.recover(review_worker.core, review_worker, cfg, args.issue_key,
                                   plan, args.sha, args.fix_round, args.external_blocker, args.apply)
+    elif args.command == "review-retry-blocked-fix":
+        import review_worker
+        review_worker.review_retry_blocked_fix(cfg, args.issue_key, args.sha, args.fix_round,
+                                               args.repair_round, args.external_blocker, apply=args.apply)
     elif args.command == "review-resume-human":
         import review_worker
         review_worker.review_resume_human(cfg, args.issue_key, args.evidence, apply=args.apply)
