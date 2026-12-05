@@ -1,6 +1,8 @@
 """Regression tests for review-fix verification and bounded automatic repairs."""
+import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -58,7 +60,9 @@ class FixVerificationRepairTests(unittest.TestCase):
         def agent(cfg, state, path, prompt, role, output, schema=None):
             sessions.append(state['fix_session'])
             self.assertEqual(role, 'fix')
-            self.assertIn('Some tests failed', prompt)
+            self.assertNotIn('Some tests failed', prompt)
+            context = Path(re.search(r"current controller context at '([^']+)'", prompt)[1])
+            self.assertEqual(json.loads(context.read_text())['verification_failure'], 'Some tests failed')
             output.write_text('Repaired')
             state['fix_completed']=True
         with patch.object(rev, 'repository_name', return_value='a/b'), \
@@ -120,6 +124,35 @@ class FixVerificationRepairTests(unittest.TestCase):
         self.assertEqual(code,1)
         self.assertIn('Some tests failed',tail)
         self.assertEqual(path.read_text(), 'Some tests failed\n')
+
+    def test_timed_out_test_failure_enters_bounded_repair(self):
+        self.cfg.test_timeout = 0.2
+        self.cfg.check_command = 'printf "widget test [E]\\nTest failed\\n"; sleep 10'
+        with patch.object(rev, 'repository_name', return_value='a/b'), \
+             patch.object(rev, 'pr_info', return_value=self.info):
+            rev.perform(self.cfg, self.s)
+        self.assertEqual(self.s['stage'], 'fix_test_repair')
+        self.assertEqual(self.s['test_repair_attempts'], 1)
+        self.assertIn('Test failed', self.s['test_failure_summary'])
+        self.assertIn('timed out', self.s['test_failure_summary'])
+        self.assertIsNone(self.s['active_pid'])
+
+    def test_timeout_without_code_failure_remains_transient(self):
+        self.cfg.test_timeout = 0.2
+        for output in ('still running', 'permission denied; test failed'):
+            with self.subTest(output=output):
+                self.cfg.check_command = f'printf "{output}\\n"; sleep 10'
+                with self.assertRaises(rev.core.WorkerError) as caught:
+                    rev.verify_fix(self.cfg, self.s, self.fix_dir)
+                self.assertEqual(caught.exception.kind, 'transient')
+                self.assertIsNone(self.s['active_pid'])
+
+    def test_integration_timeout_remains_transient_even_with_test_failure(self):
+        self.cfg.test_timeout = 0.2
+        self.cfg.check_command = 'printf "Test failed\\n"; sleep 10'
+        with self.assertRaises(rev.core.WorkerError) as caught:
+            rev.verify_fix(self.cfg, self.s, self.fix_dir, label='integration')
+        self.assertEqual(caught.exception.kind, 'transient')
 
     def test_classifier_distinguishes_failure_types(self):
         self.assertEqual(rev.verification_failure_kind('Some tests failed'), 'code')

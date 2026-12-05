@@ -62,7 +62,10 @@ class CompletenessTests(unittest.TestCase):
             if 'items' in schema:
                 visit(schema['items'])
         visit(rev.REVIEW_SCHEMA_V2)
+        visit(rev.REVIEW_SCHEMA_V5)
+        visit(rev.REVIEW_SCHEMA_V6)
         visit(rev.FIX_REPORT_SCHEMA)
+        visit(rev.FIX_REPORT_SCHEMA_V2)
         self.assertEqual(len(self.review_file(result([finding(i) for i in range(31)]), require_extended=True)['findings']), 31)
 
     def test_legacy_review_result_is_readable(self):
@@ -70,6 +73,25 @@ class CompletenessTests(unittest.TestCase):
         self.assertEqual(self.review_file(old), old)
         with self.assertRaisesRegex(core.WorkerError, 'Invalid or incomplete'):
             self.review_file(old, require_extended=True)
+
+    def test_behavioral_checks_require_each_area_and_concrete_accounting(self):
+        value = result([])
+        value.update(file_coverage=[{'paths': ['lib/game.dart'], 'evidence': 'Traced state lifecycle'}],
+                     behavioral_checks=[
+                         {'area': area, 'paths': ['lib/game.dart'], 'scenarios': ['Dispose during startup'],
+                          'evidence': 'Checked production caller and cancellation regression.'}
+                         for area in rev.REVIEW_AREAS])
+        self.review_file(value, expected_files={'lib/game.dart'}, require_v6=True)
+        cases = [
+            value['behavioral_checks'][:-1],
+            value['behavioral_checks'][:-1] + [value['behavioral_checks'][0]],
+            [{**check, 'scenarios': []} for check in value['behavioral_checks']],
+            [{**check, 'evidence': ''} for check in value['behavioral_checks']],
+        ]
+        for checks in cases:
+            with self.subTest(checks=checks), self.assertRaisesRegex(core.WorkerError, 'Behavioral review'):
+                self.review_file({**value, 'behavioral_checks': checks},
+                                 expected_files={'lib/game.dart'}, require_v6=True)
 
     def test_exact_duplicate_findings_keep_strongest_severity(self):
         original = finding(1, 'low')
@@ -103,17 +125,25 @@ class CompletenessTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(core.WorkerError) as exc:
                 self.review_file(value)
             self.assertEqual(exc.exception.kind, 'manual')
+        clean_review = {**result([]), 'summary': 'Controller host verification and post-pre-pass CI are pending.'}
+        self.assertEqual(rev.engineering_verdict(self.review_file(clean_review)), 'pass')
 
     def test_large_batch_handoff_uses_full_file_and_paginated_comments(self):
         # Over 70k chars and more than 10 findings; each is unique.
         findings = [finding(i, body=f'Issue {i}: ' + 'x' * 4000) for i in range(20)]
         findings.append(finding(99, 'low'))
-        self.s.update(stage='fix', reviewed_sha=self.sha, review_rounds=1, fix_rounds=1,
+        earlier = finding(30)
+        self.s.update(reviewed_sha=self.next_sha, review_rounds=1, result=result([earlier]))
+        rev.archive_review(self.s)
+        self.s.update(stage='fix', reviewed_sha=self.sha, review_rounds=2, fix_rounds=1,
                       result=result(findings))
         inline = {'commit_id': self.sha, 'path': findings[0]['path'], 'line': findings[0]['line'],
                   'body': '[HIGH] ' + findings[0]['body']}
         page1 = [inline] + [{'commit_id': 'old', 'path': 'old', 'line': i, 'body': str(i)} for i in range(99)]
-        page2 = [inline, {'commit_id': self.sha, 'path': 'lib/extra.dart', 'line': 1, 'body': 'Additional observation'}]
+        carried_comment = {'commit_id': self.sha, 'original_commit_id': self.next_sha, 'path': earlier['path'],
+                           'line': 2, 'body': '[HIGH] ' + earlier['body']}
+        page2 = [inline, carried_comment, {'commit_id': self.sha, 'original_commit_id': self.next_sha,
+                                           'path': earlier['path'], 'line': 2, 'body': 'Additional observation'}]
         captured = {}
         def agent(cfg, state, path, prompt, role, output, schema=None):
             self.assertEqual(role, 'fix')
@@ -138,13 +168,14 @@ class CompletenessTests(unittest.TestCase):
         called.assert_called_once()
         self.assertEqual(captured['blocking_findings'], findings[:-1])
         self.assertEqual(captured['advisory_findings'], findings[-1:])
-        self.assertEqual(len(captured['additional_inline_observations']), 1)
+        self.assertEqual([c['body'] for c in captured['additional_inline_observations']], ['Additional observation'])
         self.assertIn('page=2', gh.call_args_list[1].args[-1])
         self.assertGreater(Path(self.s['fix_batch_path']).stat().st_size, 24000)
         self.assertEqual(Path(self.s['fix_batch_path']).stat().st_mode & 0o777, 0o600)
         saved = rev.load_state(self.cfg, self.s['key'])
-        self.assertEqual(saved['review_history'][0]['handoff']['blocking_findings'], 20)
-        self.assertEqual(len(saved['review_history'][0]['fix_report']['dispositions']), 20)
+        self.assertEqual(saved['review_history'][0]['result']['findings'], [earlier])
+        self.assertEqual(saved['review_history'][-1]['handoff']['blocking_findings'], 20)
+        self.assertEqual(len(saved['review_history'][-1]['fix_report']['dispositions']), 20)
 
     def test_paginated_comments_fail_explicitly_on_repeated_page(self):
         page = [{'id': i} for i in range(100)]
@@ -186,6 +217,22 @@ class CompletenessTests(unittest.TestCase):
             {'id': 'F1', 'status': 'fixed', 'evidence': 'Test'}, {'id': 'F2', 'status': 'disputed', 'evidence': 'Counterexample'}]}))
         self.assertEqual(len(rev.load_fix_report(path, review)['dispositions']), 2)
 
+    def test_commit_message_uses_latest_repair_summary_and_preserves_evidence(self):
+        self.s.update(fix_rounds=3, fix_contract_version=2, test_repair_attempts=1)
+        (self.logs / 'SSG-4.fix-report.3.json').write_text(json.dumps({
+            'summary': 'Initial repair', 'dispositions': []}))
+        latest = {'summary': 'Repair focus teardown',
+                  'commit_title': 'SSG-4: Release retired audio focus before route replacement',
+                  'commit_body': 'Serialize cleanup before a new route starts.\n\nTests: focused lifecycle suite passed.',
+                  'dispositions': [{'id': 'F1', 'status': 'fixed', 'evidence': 'Delayed teardown regression.'}]}
+        path = self.logs / 'SSG-4.fix-report.3.repair.1.json'
+        path.write_text(json.dumps(latest))
+        self.assertEqual(rev.load_fix_report(path, result([finding(1)])), latest)
+        title, body = rev.fix_commit_message(self.s, self.logs, 'lib/audio.dart')
+        self.assertEqual(title, 'SSG-4: Release retired audio focus before route replacement')
+        self.assertIn('Tests: focused lifecycle suite passed.', body)
+        self.assertIn('F1 (fixed): Delayed teardown regression.', body)
+
     def test_blocked_repair_stops_before_verification(self):
         self.s.update(stage='fix', reviewed_sha=self.sha, result=result([finding(1)]),
                       review_rounds=1, fix_rounds=1)
@@ -225,19 +272,68 @@ class CompletenessTests(unittest.TestCase):
 
     def test_review_context_contains_jira_criteria_and_does_not_repeat_findings(self):
         self.cfg.token = 'test-token-not-for-agent'
-        self.s.update(reviewed_sha=self.sha, result=result([finding(1)]), review_rounds=1)
+        older = finding(2, body='Relevant older blocking evidence')
+        self.s.update(reviewed_sha='c' * 40, result=result([older]), review_rounds=1)
         rev.archive_review(self.s)
+        prior = {**result([finding(1)]), 'file_coverage': [{'paths': ['lib/game.dart'], 'evidence': 'Prior coverage evidence'}]}
+        self.s.update(reviewed_sha=self.sha, result=prior, review_rounds=2)
+        rev.archive_review(self.s)
+        rev.persist(self.cfg, self.s)
         newer = {**self.info, 'head': {**self.info['head'], 'sha': self.next_sha}}
-        with patch.object(core, 'Jira') as jira:
+        with patch.dict(os.environ, {'REVIEW_CI_WORKFLOW': 'flutter_quality.yml'}), \
+             patch.object(core, 'Jira') as jira:
             jira.return_value.issue.return_value = {'key':'SSG-4', 'fields': {'summary': 'Ticket', 'description': 'Required behavior'}}
             jira.return_value.requirement_comments.return_value = []
             path = rev.prepare_review_context(self.cfg, self.s, newer, self.logs)
         data = json.loads(path.read_text())
         self.assertEqual(data['jira_issue']['description'], 'Required behavior')
+        self.assertEqual(data['controller_verification'], {'host_check_command': self.cfg.check_command,
+                                                          'ci_workflow_after_prepass': 'flutter_quality.yml'})
         self.assertEqual(data['prior_blockers'], [{'ref': 'P1', 'finding_id': 'F1'}])
+        self.assertEqual(data['previous_review']['blocking_findings'], [finding(1)])
+        self.assertIn({'round': 1, 'paths': [older['path']]}, data['finding_history_index'])
+        history = json.loads(Path(data['review_history_path']).read_text())['review_history']
+        self.assertEqual(history[0]['result']['findings'], [older])
+        self.assertEqual(history[1]['result'], prior)
+        self.assertNotIn(older['body'], path.read_text())
         self.assertEqual(path.read_text().count(finding(1)['body']), 1)
         self.assertNotIn(self.cfg.token, path.read_text())
-        self.assertIn('Do not stop after the first', rev.review_prompt(self.cfg, self.s, path, extended=True))
+        prompt = rev.review_prompt(self.cfg, self.s, path, extended=True)
+        self.assertIn('Do not stop after the first', prompt)
+        self.assertIn('the controller dispatches it after pre-pass', prompt)
+        self.assertIn('Reserve coverage_gaps for material uncertainty', prompt)
+
+    def test_recheck_delta_preserves_full_scope_and_limits_prior_evidence(self):
+        def git(*args):
+            return core.run_command(['git', *args], cwd=self.checkout)
+
+        def commit(label, changes):
+            for filename, content in changes.items():
+                (self.checkout / filename).write_text(content)
+            git('add', '--all')
+            git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', label)
+            return git('rev-parse', 'HEAD')
+
+        git('init')
+        base = commit('Base', {'reverted.txt': 'original'})
+        old = commit('Reviewed', {'asset.txt': 'asset', 'caller.txt': 'original caller',
+                                  'grouped.txt': 'changes with caller', 'reverted.txt': 'change to revert'})
+        new = commit('Repaired', {'caller.txt': 'repaired', 'reverted.txt': 'original', 'new.txt': 'added'})
+        git('update-ref', 'refs/remotes/origin/main', base)
+        old_scope = rev.review_scope(self.cfg, self.checkout, old)
+        new_scope = rev.review_scope(self.cfg, self.checkout, new)
+        previous = {'sha': old, 'review_scope': old_scope, 'result': {'file_coverage': [
+            {'paths': ['asset.txt'], 'evidence': 'Independent asset provenance'},
+            {'paths': ['caller.txt', 'grouped.txt'], 'evidence': 'Related behavior'},
+            {'paths': ['reverted.txt'], 'evidence': 'Prior implementation'}]}}
+
+        delta = rev.review_delta(self.checkout, new_scope, previous)
+        self.assertEqual(delta['changed_paths'], {'caller.txt': 'M', 'new.txt': 'A', 'reverted.txt': 'M'})
+        self.assertEqual(delta['paths_with_prior_evidence'], ['asset.txt'])
+        self.assertEqual(set(new_scope['changed_files']), {'asset.txt', 'caller.txt', 'grouped.txt', 'new.txt'})
+        self.assertIsNone(rev.review_delta(self.checkout, {**new_scope, 'comparison_base_sha': old}, previous))
+        previous['result']['coverage_gaps'] = ['Missing asset evidence']
+        self.assertEqual(rev.review_delta(self.checkout, new_scope, previous)['paths_with_prior_evidence'], [])
 
     def test_config_fallback_and_overrides(self):
         with patch.dict(os.environ, {'CODEX_REVIEW_EFFORT': 'high', 'CODEX_INITIAL_REVIEW_EFFORT': '', 'CODEX_RECHECK_EFFORT': ''}):

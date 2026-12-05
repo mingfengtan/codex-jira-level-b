@@ -8,7 +8,7 @@ from unittest.mock import patch
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from orchestrator import (Config, classify_failure, load_job, new_job, persist_job, pause_due,
+from orchestrator import (Config, classify_failure, coding_prompt, load_job, new_job, persist_job, pause_due,
                           once, commit_if_needed, existing_pr, run_saved_job, validate_plan)
 
 
@@ -199,7 +199,8 @@ sys.exit('unknown gh args '+str(args))
 
     def test_test_failures_send_codex_back_to_repair_in_same_invocation(self):
         from dataclasses import replace
-        cfg = replace(self.cfg, check_command='python3 -c "from pathlib import Path; assert \'456\' in Path(\'new.py\').read_text()"')
+        cfg = replace(self.cfg, coding_model='test-coding-model', coding_effort='high',
+                      check_command='python3 -c "from pathlib import Path; assert \'456\' in Path(\'new.py\').read_text()"')
         self.mode.write_text('auto-fix')
         once(cfg)
         job = load_job(cfg, 'AIDEV-12')
@@ -210,10 +211,29 @@ sys.exit('unknown gh args '+str(args))
         calls = [json.loads(line) for line in self.logargs.read_text().splitlines()]
         self.assertEqual(len(calls), 2)
         self.assertIn('resume', calls[1])
+        for args in calls:
+            model_index = args.index('-m')
+            self.assertEqual(args[model_index + 1], 'test-coding-model')
+            self.assertIn('model_reasoning_effort="high"', args)
         contexts = sorted((self.worktrees / 'logs').glob('AIDEV-12.coding-context.*.json'))
         self.assertEqual(len(contexts), 2)
         self.assertIn('AssertionError', json.loads(contexts[1].read_text())['verification_failure'])
+        self.assertIn(f'identical to {str(contexts[0].resolve())!r}', calls[1][-1])
+        self.assertIn(str(contexts[1].resolve()), calls[1][-1])
         self.assertEqual(len(json.loads(self.prstore.read_text())), 1)
+
+    def test_changed_requirements_are_read_after_resuming_coding(self):
+        issue = self.data['AIDEV-12']
+        job = new_job(self.cfg, issue)
+        jira = FakeJira(self.cfg)
+        logs = self.worktrees / 'logs'
+        coding_prompt(self.cfg, jira, job, logs)
+        job['session_id'] = 'saved-session'
+        issue['fields']['description'] = 'Create the file with a deterministic result'
+        prompt = coding_prompt(self.cfg, jira, job, logs)
+        self.assertIn('Read the complete current task context', prompt)
+        context = json.loads(Path(job['coding_context_path']).read_text())
+        self.assertEqual(context['jira_issue']['description'], issue['fields']['description'])
 
     def test_repeated_failing_verifications_stop_after_budget_without_pushing(self):
         from dataclasses import replace

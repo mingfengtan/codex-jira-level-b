@@ -56,17 +56,23 @@ class EngineeringDeliveryTests(unittest.TestCase):
         self.addCleanup(p.stop)
 
     def test_actual_integrated_revision_unlocks_work_with_open_ticket(self):
-        task = issue("SSG-4", links=[blocked_by("SSG-2")])
+        task = issue("SSG-4", links=[blocked_by("SSG-2"), blocked_by("SSG-3")])
         jira = Mock()
-        jira.issue.return_value = issue("SSG-2", status="In Review")
+        jira.issue.side_effect = lambda key: issue(key, status="In Review")
         merged = {"url": "https://github.com/a/b/pull/2", "state": "MERGED", "mergedAt": "yesterday",
                   "headRefName": "codex/SSG-2", "baseRefName": "main", "mergeCommit": {"oid": self.sha},
                   "isCrossRepository": False}
-        with patch.object(core, "run_command", return_value="a/b"), \
-             patch.object(engineering, "git_json", side_effect=[[merged], {"status": "ahead"}]):
+        second_sha = "b" * 40
+        second = {**merged, "url": "https://github.com/a/b/pull/3", "headRefName": "codex/SSG-3",
+                  "mergeCommit": {"oid": second_sha}}
+        with patch.object(core, "run_command", return_value="a/b") as repository, \
+             patch.object(engineering, "git_json", side_effect=[
+                 [merged], {"status": "ahead"}, [second], {"status": "identical"}]) as read_pr:
             status = engineering.prerequisite_context(self.cfg, jira, task)
         self.assertEqual(status["controller_blockers"], [])
-        self.assertEqual(status["prerequisites"][0]["revision"], self.sha)
+        self.assertEqual([row["revision"] for row in status["prerequisites"]], [self.sha, second_sha])
+        repository.assert_called_once()
+        self.assertEqual(read_pr.call_count, 4)
 
     def test_done_or_disconnected_merge_is_not_code_availability(self):
         task = issue("SSG-4", links=[blocked_by("SSG-2")])
@@ -128,7 +134,8 @@ class EngineeringDeliveryTests(unittest.TestCase):
         task = issue("SSG-4", links=[reversed_link, blocked_by("SSG-1")])
         jira = Mock()
         jira.issue.return_value = issue("SSG-2")
-        with patch.object(engineering, "available_revision", return_value={"available": True}):
+        with patch.object(engineering, "repository_name", return_value="a/b"), \
+             patch.object(engineering, "available_revision", return_value={"available": True}):
             context = engineering.prerequisite_context(self.cfg, jira, task)
         self.assertIn("SSG-2: expected Blocks link is reversed", context["controller_blockers"])
         self.assertEqual([d["jira_key"] for d in context["prerequisites"]], ["SSG-2"])
@@ -177,6 +184,7 @@ class EngineeringDeliveryTests(unittest.TestCase):
                      patch.object(review, "pr_info", return_value=self.pr), \
                      patch.object(review, "current_controller_blockers", return_value=[]), \
                      patch.object(review, "pr_checks", return_value=ci), \
+                     patch.object(review, "ci_test_failures", return_value=[]), \
                      patch.object(review, "delivery_host_verification", side_effect=err):
                     review.perform(self.cfg, state)
                 self.assertEqual(state["stage"], "manual")
@@ -254,7 +262,37 @@ class EngineeringDeliveryTests(unittest.TestCase):
         backups = list(logs.glob("*.delivery-policy-backup.*.json"))
         self.assertEqual(len(backups), 1)
         self.assertEqual(json.loads(backups[0].read_text())["stage"], "manual")
-        self.assertFalse((logs / "SSG-4.fix-report.1.repair.2.json").exists())
+        completed = logs / "SSG-4.fix-report.1.repair.2.json"
+        self.assertFalse(completed.exists())
+        code_fix = {"id": "C1", "status": "fixed", "evidence": "Regression coverage"}
+        retired = {"id": "H1", "status": "fixed", "evidence": "Former approval obligation"}
+        completed.write_text(json.dumps({"summary": "Completed", "dispositions": [code_fix, retired]}))
+        raw = completed.read_bytes()
+        self.state.update(stage="manual", fix_completed=True, stop_reason="engineering_stop",
+                          error="Fix report did not account for every blocking finding; inspect local worktree")
+        with patch.object(review, "repository_name", return_value="a/b"), \
+             patch.object(review, "pr_info", return_value=self.pr), \
+             patch.object(review, "current_controller_blockers", return_value=[]), \
+             patch.object(review, "agent_run") as agent:
+            self.assertTrue(review.migrate_review_state(self.cfg, self.state))
+            self.assertFalse(review.migrate_review_state(self.cfg, self.state))
+        self.assertEqual(self.state["stage"], "fix_verify")
+        self.assertEqual(self.state["test_repair_attempts"], 2)
+        self.assertEqual(completed.read_bytes(), raw)
+        self.assertEqual(self.state["review_history"][0]["test_repair_reports"]["2"]["dispositions"], [code_fix])
+        self.assertEqual(self.state["retired_findings"][0]["disposition"], "retired_by_policy")
+        agent.assert_not_called()
+
+    def test_recovered_report_still_requires_every_code_disposition_and_rejects_unknown_ids(self):
+        p = self.root / "repair.json"
+        result = report(finding("C1", "code_fix"), finding("H1", "human_action"))
+        for ids, message in ((["H1"], "missing: C1"), (["C1", "H1", "Q1"], "extra: Q1"),
+                             (["C1", "C1", "H1"], "must be unique")):
+            with self.subTest(ids=ids):
+                p.write_text(json.dumps({"summary": "Repair", "dispositions": [
+                    {"id": ident, "status": "fixed", "evidence": "Evidence"} for ident in ids]}))
+                with self.assertRaisesRegex(core.WorkerError, message):
+                    review.load_fix_report(p, result, retired_ids={"H1"})
 
     def test_actual_fix_and_test_repair_receive_fresh_jira_context(self):
         tags = {"SSG-4": "play during project lifecycle one", "SSG-23": "specific production events"}
@@ -272,6 +310,11 @@ class EngineeringDeliveryTests(unittest.TestCase):
         old.write_text("original retained context")
         captured = []
         def agent(cfg, state, path, prompt, role, output, schema=None):
+            allowed = json.loads(schema.read_text())["properties"]["dispositions"]["items"]["properties"]["id"]
+            self.assertEqual(allowed["enum"], ["C1"])
+            if state["stage"] == "fix_test_repair":
+                self.assertNotIn("fix-batch", prompt)
+                self.assertIn("Omit retired findings", prompt)
             source = Path(re.search(r"current controller context at '([^']+)'", prompt)[1])
             captured.append(json.loads(source.read_text()))
             self.assertIn("engineering delivery", prompt)
@@ -289,6 +332,8 @@ class EngineeringDeliveryTests(unittest.TestCase):
             review.perform(self.cfg, self.state)
         self.assertEqual(self.state["stage"], "fix_verify")
         self.assertEqual(captured[0]["jira_issue"]["comments"][0]["body"], "play during project lifecycle one")
+        self.assertNotIn("blocking_findings", captured[0])  # The fix batch already contains all blockers.
+        self.assertEqual([f["id"] for f in captured[1]["blocking_findings"]], ["C1"])
         self.assertEqual(captured[1]["jira_issue"]["comments"][0]["body"], tags["SSG-4"])
         self.assertEqual(captured[1]["referenced_decision_comments"]["SSG-23"][0]["body"], tags["SSG-23"])
         self.assertIn("Some tests failed", captured[1]["verification_failure"])

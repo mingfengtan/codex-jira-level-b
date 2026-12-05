@@ -55,11 +55,7 @@ def git_json(cfg, *args):
     return json.loads(core.run_command(["gh", *args], cwd=cfg.repo, timeout=90))
 
 
-def available_revision(cfg, key):
-    """Require a known PR (or a uniquely integrated codex/<key> PR) in current base."""
-    job = core.load_job(cfg, key)
-    branch = job["branch"] if job else f"codex/{key}"
-    fields = "url,headRefName,baseRefName,mergeCommit,state,mergedAt,isCrossRepository"
+def repository_name(cfg):
     repository = core.run_command(
         ["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"],
         cwd=cfg.repo, timeout=90,
@@ -67,6 +63,16 @@ def available_revision(cfg, key):
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", repository):
         raise core.WorkerError("Invalid configured GitHub repository identity", "manual",
                                reason="invalid_repository")
+    return repository
+
+
+def available_revision(cfg, key, *, repository=None):
+    """Require a known PR (or a uniquely integrated codex/<key> PR) in current base."""
+    job = core.load_job(cfg, key)
+    branch = job["branch"] if job else f"codex/{key}"
+    fields = "url,headRefName,baseRefName,mergeCommit,state,mergedAt,isCrossRepository"
+    if repository is None:
+        repository = repository_name(cfg)
     url = job.get("pr_url") if job else None
     if url:
         if not re.fullmatch(r"https://github\.com/" + re.escape(repository) + r"/pull/[1-9][0-9]*/?", url, re.I):
@@ -99,7 +105,7 @@ def available_revision(cfg, key):
     return {"available": True, "pr_url": url, "revision": commit}
 
 
-def prerequisite_context(cfg, jira, issue):
+def prerequisite_context(cfg, jira, issue, *, repository=None):
     items, mapping = plan_index(cfg)
     key = issue["key"]
     stable_id = next((sid for sid, actual in mapping.items() if key == actual), None)
@@ -135,7 +141,9 @@ def prerequisite_context(cfg, jira, issue):
         if RETIRED_LABEL in fields.get("labels", []) and blocker not in expected_keys:
             continue
         try:
-            evidence = available_revision(cfg, blocker)
+            if repository is None:
+                repository = repository_name(cfg)
+            evidence = available_revision(cfg, blocker, repository=repository)
         except (RuntimeError, ValueError, OSError) as exc:
             evidence = {"available": False, "reason": f"Cannot verify the required revision ({exc})"}
         if not evidence["available"]:

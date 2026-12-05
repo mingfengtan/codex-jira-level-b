@@ -81,6 +81,24 @@ class ReviewTests(unittest.TestCase):
         self.fake_path = self.root / 'checkout'
         self.fake_path.mkdir()
 
+    def review_git(self, args, **kwargs):
+        if 'diff' in args:
+            return 'M\0lib/game.dart\0D\0test/old game.dart\0'
+        return self.sha
+
+    def pass_report(self, summary):
+        return {'verdict': 'pass', 'summary': summary, 'findings': [],
+                'coverage_gaps': [], 'prior_dispositions': [],
+                'behavioral_checks': [
+                    {'area': area, 'paths': ['lib/game.dart'],
+                     'scenarios': ['Zero-time update during route teardown'],
+                     'evidence': 'Traced update and disposal callers with their regression tests.'}
+                    for area in rev.REVIEW_AREAS],
+                'file_coverage': [
+                    {'paths': ['lib/game.dart'], 'evidence': 'Traced the frame update and checked zero time.'},
+                    {'paths': ['test/old game.dart'], 'evidence': 'Confirmed replacement test covers the same behavior.'},
+                ]}
+
     def test_diff_line_mapping(self):
         patch_text = '@@ -1,3 +1,4 @@\n old\n-old2\n+new2\n+more\n end\n'
         self.assertEqual(rev.changed_lines(patch_text), {1,2,3,4})
@@ -143,7 +161,8 @@ class ReviewTests(unittest.TestCase):
         def agent(cfg, state, path, prompt, role, output, schema=None):
             self.assertEqual(role,'review')
             self.assertTrue(schema)
-            output.write_text(json.dumps({'verdict':'pass','summary':'No issues','findings':[], 'coverage_gaps':[], 'prior_dispositions':[]}))
+            self.assertEqual(state['review_scope']['changed_files'], {'lib/game.dart': 'M', 'test/old game.dart': 'D'})
+            output.write_text(json.dumps(self.pass_report('No issues')))
             state['review_completed']=True
         with patch.object(rev,'repository_name',return_value='a/b'), \
              patch.object(rev,'pr_info',return_value=self.info), \
@@ -153,7 +172,7 @@ class ReviewTests(unittest.TestCase):
              patch.object(rev,'pr_checks',return_value='passed'), \
              patch.object(rev,'delivery_host_verification',return_value={'outcome':'pass','revision':self.sha}), \
              patch.object(rev,'forget_worktree'), \
-             patch.object(core,'run_command',return_value=self.sha), \
+             patch.object(core,'run_command',side_effect=self.review_git), \
              patch.object(core,'Jira',FakeJira):
             rev.perform(self.cfg,self.s)
         self.assertEqual(self.s['stage'],'passed')
@@ -163,6 +182,35 @@ class ReviewTests(unittest.TestCase):
         self.assertIn('https://github.com/a/b/pull/12',jira_comments[0][1])
         self.assertIn('Engineering delivery complete',jira_comments[0][1])
         self.assertEqual(self.s['delivery']['revision'], self.sha)
+
+    def test_incomplete_file_coverage_does_not_publish_or_consume_a_fix_round(self):
+        logs = rev.review_dir(self.cfg) / 'logs'
+        logs.mkdir()
+        out = logs / 'review.json'
+        report = self.pass_report('Review only covered the first file')
+        report.update(verdict='changes_requested', file_coverage=report['file_coverage'][:1],
+                      findings=[{'id': 'R1', 'severity': 'medium', 'category': 'code_fix',
+                                 'path': 'lib/game.dart', 'line': 2, 'body': 'Incorrect state'}])
+        out.write_text(json.dumps(report))
+        self.s.update(review_running_sha=self.sha, review_completed=True, review_session='review-thread',
+                      review_contract_version=rev.REVIEW_CONTRACT_VERSION, review_report_path=str(out),
+                      review_scope={'head_sha': self.sha, 'comparison_base_sha': 'b' * 40,
+                                    'changed_files': {'lib/game.dart': 'M', 'test/old game.dart': 'D'}})
+        with patch.object(rev, 'repository_name', return_value='a/b'), \
+             patch.object(rev, 'pr_info', return_value=self.info), \
+             patch.object(rev, 'begin_worktree', return_value=self.fake_path), \
+             patch.object(core, 'run_command', return_value=self.sha), \
+             patch.object(rev, 'publish_review') as publish, \
+             patch.object(rev, 'agent_run') as agent:
+            rev.perform(self.cfg, self.s, auto_advance=True)
+        publish.assert_not_called()
+        agent.assert_not_called()
+        self.assertEqual(self.s['stage'], 'review')
+        self.assertEqual(self.s['stop_reason'], 'incomplete_file_review')
+        self.assertIn('test/old game.dart', self.s['error'])
+        self.assertFalse(self.s['review_completed'])
+        self.assertEqual(self.s['review_session'], 'review-thread')
+        self.assertEqual(self.s['fix_rounds'], 0)
 
     def test_changes_requested_stops_for_next_tick(self):
         self.s.update(stage='publish',reviewed_sha=self.sha, result={
@@ -184,7 +232,7 @@ class ReviewTests(unittest.TestCase):
         captured=[]
         def agent(cfg,state,path,prompt,role,output,schema=None):
             captured.append(state.get('review_session'))
-            output.write_text(json.dumps({'verdict':'pass','summary':'new','findings':[], 'coverage_gaps':[], 'prior_dispositions':[]}))
+            output.write_text(json.dumps(self.pass_report('new')))
         with patch.object(rev,'repository_name',return_value='a/b'), \
              patch.object(rev,'pr_info',return_value=self.info), \
              patch.object(rev,'begin_worktree',return_value=self.fake_path), \
@@ -193,7 +241,7 @@ class ReviewTests(unittest.TestCase):
              patch.object(rev,'pr_checks',return_value='passed'), \
              patch.object(rev,'delivery_host_verification',return_value={'outcome':'pass','revision':self.sha}), \
              patch.object(rev,'forget_worktree'), \
-             patch.object(core,'run_command',return_value=self.sha), \
+             patch.object(core,'run_command',side_effect=self.review_git), \
              patch.object(core,'Jira') as jira:
             jira.return_value.issue.return_value = {'key':'SSG-4', 'fields':{'summary':'CI', 'issuelinks':[]}}
             jira.return_value.requirement_comments.return_value = []

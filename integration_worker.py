@@ -168,7 +168,11 @@ def perform_stage(cfg, state: dict, rw) -> None:
         if forbidden:
             raise core.WorkerError(f"Refusing to commit possible secrets: {forbidden}", "manual")
         if _merge_in_progress(path):
-            git(cfg, "commit", "-m", f"{key}: Integrate latest {cfg.base_branch} and resolve overlap", cwd=path)
+            args = ["commit", "-m", f"{key}: Integrate latest {cfg.base_branch} and resolve overlap"]
+            report = logs / f"{key}.integration.last.md"
+            if report.is_file() and (body := report.read_text(encoding="utf-8").strip()):
+                args += ["-m", body]
+            git(cfg, *args, cwd=path)
         else:
             # Crash recovery: previous commit may have happened before stage was saved.
             sha = git(cfg, "rev-parse", "HEAD", cwd=path)
