@@ -1,5 +1,7 @@
 # Incremental SSG-23 coin acquisition extension
 
+> Historical record of the previous workflow. Current execution follows the [engineering policy](../../ENGINEERING-POLICY.md) and Cycle 2 plans.
+
 ## Approved source and open decisions
 
 The authoritative source is [SSG-23 PD03 in the application repository](../../../ssg/docs/requirements/decisions/SSG-23-core-gameplay-decisions.md). It approves physical coin collection, optional collection routes, three coins initially, two on the second attempt, one on the third, and then one with probability 2/n or zero. Persistent per-coin rewards remain intended and distinct contacts still add ten attempt-score points.

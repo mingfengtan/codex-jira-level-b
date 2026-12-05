@@ -1,5 +1,7 @@
 # Review completeness and quota-efficiency upgrade
 
+> Historical upgrade notes. Use the current [scheduler runbook](../README.md) for execution and checkpoint recovery.
+
 Baseline: `codex-jira-integration-guards-upgrade.zip` (November 28, 2026).
 This upgrade changes the reviewer/fixer pipeline, not the application or the planning pipeline. No Jira or GitHub writes are performed by the installer. Stop running/scheduled worker processes and wait for a safe checkpoint before installing.
 

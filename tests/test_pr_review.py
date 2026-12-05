@@ -130,6 +130,7 @@ class PRReviewTests(unittest.TestCase):
         with patch.object(rev, 'repository_name', return_value=self.repo), \
              patch.object(rev, 'pr_info', return_value=self.info), \
              patch.object(rev, 'pr_checks', return_value='passed'), \
+             patch.object(rev, 'delivery_host_verification', return_value={'outcome':'pass'}), \
              patch.object(core, 'Jira', side_effect=AssertionError('Jira must be optional')):
             rev.perform(self.cfg, state, auto_advance=True)
         self.assertEqual(state['stage'], 'passed')

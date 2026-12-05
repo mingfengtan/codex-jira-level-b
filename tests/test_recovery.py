@@ -21,6 +21,8 @@ class FakeJira:
         return [{'key': key} for key, issue in self.data.items() if issue['fields']['status']['name'] == 'Ready']
     def issue(self, key):
         return self.data[key]
+    def requirement_comments(self, key):
+        return []
     def dependencies_satisfied(self, issue):
         return True
     def transition(self, key, target):
@@ -58,7 +60,7 @@ class TestRecoveryIntegration(unittest.TestCase):
                           in_progress_status='In Progress', review_status='In Review', blocked_status='Blocked',
                           ready_label='codex-ready', check_command='python3 -c "from pathlib import Path; assert Path(\'new.py\').exists()"',
                           worktree_root=self.worktrees, codex_timeout=5, test_timeout=5,
-                          quota_retry_seconds=3600, retry_base_seconds=1, max_retries=3, max_test_repairs=1, max_unmerged_coding_prs=0)
+                          quota_retry_seconds=3600, retry_base_seconds=1, max_retries=3, max_test_repairs=1)
         self.data = {'AIDEV-12': {'key': 'AIDEV-12', 'fields': {
             'summary': 'Create code', 'description': 'Create new.py',
             'status': {'name': 'Ready'}, 'issuetype': {'name': 'Task'},
@@ -208,7 +210,9 @@ sys.exit('unknown gh args '+str(args))
         calls = [json.loads(line) for line in self.logargs.read_text().splitlines()]
         self.assertEqual(len(calls), 2)
         self.assertIn('resume', calls[1])
-        self.assertTrue(any('latest verification output' in arg for arg in calls[1]))
+        contexts = sorted((self.worktrees / 'logs').glob('AIDEV-12.coding-context.*.json'))
+        self.assertEqual(len(contexts), 2)
+        self.assertIn('AssertionError', json.loads(contexts[1].read_text())['verification_failure'])
         self.assertEqual(len(json.loads(self.prstore.read_text())), 1)
 
     def test_repeated_failing_verifications_stop_after_budget_without_pushing(self):

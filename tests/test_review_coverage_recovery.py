@@ -43,9 +43,8 @@ class CoverageRecoveryTests(unittest.TestCase):
     def resume(self, info=None):
         with patch.object(rev, 'repository_name', return_value='a/b'), \
              patch.object(rev, 'pr_info', return_value=self.info if info is None else info), \
-             patch.object(core, 'Jira') as jira:
-            jira.return_value.issue.return_value = {'fields': {'status': {'name': 'In Review'}}}
-            rev.review_resume_coverage(self.cfg, 'SSG-4')
+             patch.object(rev, 'current_controller_blockers', return_value=[]):
+            return rev.migrate_review_state(self.cfg, self.s)
 
     def test_recover_reuses_report_and_preserves_counters(self):
         raw = self.out.read_bytes()
@@ -56,7 +55,7 @@ class CoverageRecoveryTests(unittest.TestCase):
         self.assertEqual(s['fix_rounds'], 4)
         self.assertTrue(s['review_completed'])
         self.assertEqual(self.out.read_bytes(), raw)
-        backups = list(self.logs.glob('SSG-4.coverage-recovery.*.json'))
+        backups = list(self.logs.glob('SSG-4.delivery-policy-backup.*.json'))
         self.assertEqual(len(backups), 1)
         self.assertEqual(json.loads(backups[0].read_text())['stage'], 'manual')
         with patch.object(rev, 'repository_name', return_value='a/b'), \
@@ -80,15 +79,14 @@ class CoverageRecoveryTests(unittest.TestCase):
     def test_changed_head_refused(self):
         before = rev.review_state_file(self.cfg, 'SSG-4').read_bytes()
         other = {**self.info, 'head': {**self.info['head'], 'sha': 'b' * 40}}
-        with self.assertRaisesRegex(ValueError, 'HEAD changed'):
+        with self.assertRaisesRegex(core.WorkerError, 'PR revision changed'):
             self.resume(other)
         self.assertEqual(rev.review_state_file(self.cfg, 'SSG-4').read_bytes(), before)
 
     def test_unrelated_manual_stop_refused(self):
         self.s['error'] = 'GitHub CI checks failed'
         rev.persist(self.cfg, self.s)
-        with self.assertRaisesRegex(ValueError, 'specific completed-review'):
-            self.resume()
+        self.assertFalse(self.resume())
 
     def test_pass_with_gaps_still_fails_closed(self):
         self.out.write_text(json.dumps(result([], gaps=['Unreviewed code'])))

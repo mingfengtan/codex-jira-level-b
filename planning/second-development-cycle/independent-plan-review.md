@@ -1,5 +1,7 @@
 # Independent review of the SSG second development cycle
 
+> Historical record of the previous workflow. Current execution follows the [engineering policy](../../ENGINEERING-POLICY.md) and Cycle 2 plans.
+
 This report records the original proposal at review time. The acceptance criteria, dependencies and forecasts were revised afterward. [Current findings and dispositions](cycle-adoption.md)
 
 **Disposition.** Hold the current plans for revision before using them to authorize automated work. The original Jira baseline is preserved and both YAML files are structurally valid. The main blockers are enforcement of human approval, a set of impossible or premature ticket acceptance criteria, and player-facing paths that can satisfy individual tickets while leaving progression, authoring or release incomplete.

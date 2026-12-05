@@ -1,5 +1,7 @@
 # Upgrade: Jira-optional GitHub PR review
 
+> Historical upgrade notes. Use the current [scheduler runbook](../README.md) for execution and checkpoint recovery.
+
 ## Files to replace
 
 Replace **both** `orchestrator.py` and `review_worker.py`. This package

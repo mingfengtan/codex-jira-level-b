@@ -29,6 +29,10 @@ class FixVerificationRepairTests(unittest.TestCase):
         self.fix_dir = rev.review_dir(self.cfg) / 'worktrees' / 'SSG-4-fix'
         self.fix_dir.mkdir(parents=True, exist_ok=True)
         self.env = patch.dict(os.environ, {'MAX_REVIEW_TEST_REPAIRS':'2'})
+        for name, kwargs in (('check_fix_worktree', {}), ('current_task_context', {'return_value': {}})):
+            fixture = patch.object(rev, name, **kwargs)
+            fixture.start()
+            self.addCleanup(fixture.stop)
         self.env.start()
         self.addCleanup(self.env.stop)
 

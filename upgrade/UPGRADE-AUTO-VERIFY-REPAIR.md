@@ -1,5 +1,7 @@
 # Upgrade: automatically repair initial implementation verification failures
 
+> Historical upgrade notes. Use the current [scheduler runbook](../README.md) for execution and checkpoint recovery.
+
 This patch changes only `orchestrator.py`. The PR `review_worker.py` is unchanged.
 
 ## Installation

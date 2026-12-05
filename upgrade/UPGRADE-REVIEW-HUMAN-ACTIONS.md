@@ -1,5 +1,7 @@
 # Review human-action separation (V3)
 
+> Historical upgrade notes. Use the current [scheduler runbook](../README.md) for execution and checkpoint recovery.
+
 ## Installation and activation
 
 Baseline: integration-guards archive + review-completeness v2 + review-coverage-hotfix. Stop all active and scheduled workers. Run the package installer without `--apply` first, then with `--apply` if fingerprints match. Backups are created outside the scheduler. No YAML, ledger, `.env`, application files or runtime checkpoints are changed by installation.

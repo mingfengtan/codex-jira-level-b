@@ -28,28 +28,6 @@ class TestHelpers(unittest.TestCase):
 
 
 
-class TestJiraLogic(unittest.TestCase):
-    def test_blocked_dependency(self):
-        from orchestrator import Jira
-        jira = object.__new__(Jira)
-        jira.issue = lambda key: {"fields": {"status": {"statusCategory": {"key": "indeterminate"}}}}
-        ticket = {"fields": {"issuelinks": [{
-            "type": {"inward": "is blocked by"}, "inwardIssue": {"key": "APP-1"}
-        }]}}
-        self.assertFalse(jira.dependencies_satisfied(ticket))
-
-    def test_done_dependency(self):
-        from orchestrator import Jira
-        jira = object.__new__(Jira)
-        jira.issue = lambda key: {"fields": {"status": {"statusCategory": {"key": "done"}}}}
-        ticket = {"fields": {"issuelinks": [{
-            "type": {"inward": "is blocked by"}, "inwardIssue": {"key": "APP-1"}
-        }]}}
-        self.assertTrue(jira.dependencies_satisfied(ticket))
-
-
-
-
 class TestYamlPlans(unittest.TestCase):
     def setUp(self):
         from tempfile import TemporaryDirectory

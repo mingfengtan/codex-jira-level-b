@@ -1,30 +1,24 @@
-# Product decisions awaiting owner review
+# Product decision register
 
-All defaults below are proposals. Human gates record approved numeric rules and examples in Jira or versioned SSG documents available in coding worktrees. A gate marked Done without these values leaves its implementation issues unready. Original requirements outrank proposal defaults.
+Explicit SSG-23 product decisions remain requirements. Executable tasks document choices for open details within authorized scope and preserve historical records.
 
-|ID|Decision and alternatives|Trade-off and recommended default|Blocks|
-|---|---|---|---|
-|PD01|Actual 3D scene rendering, 3D-inspired sprites/shading, or current flat shapes|Owner phrased 3D as desirable. Recommend shaded readable assets first, with identical physics silhouettes. Actual 3D increases rendering and asset cost.|G01, R06|
-|PD02|Final title, audience, licenses and event feedback vocabulary|Use SSG working title until approved. Bundled licensed music/effects and haptic patterns need owner approval before asset work.|G01, R05/R06, G14|
-|PD03|First-win-only currency, per-coin persistent awards, or repeatable completion awards|Existing first-win-only policy can permanently miss uncollected coins. Recommend persistent per-coin claim IDs if owner wants recovery, requiring explicit migration. Preserve existing award history either way.|G01, R03/R07 and G05|
-|PD04|Score/time/star balance and historical bests after 25→10 correction|Require +10 prospectively. Recommend preserve historical best scores with rules-version metadata, tune thresholds from playtests. Resetting bests needs explicit approval.|G01, R03/R07|
-|PD05|Force versus acceleration by mass, launch impulse, field falloff/softening, capture precedence, thrust direction and activation|Gravitational acceleration can be mass-independent. Recommend shared field acceleration plus mass-dependent launch impulse only if owner wants distinctive profiles. Numerical examples and caps must define expected behavior.|G03, R09–R16|
-|PD06|XP source, thresholds/subtraction, replay farming and failure penalty|Recommend separate remaining XP and player level, immutable lifetime achievements, per-attempt score and wallet. Multi-level crossings subtract each consumed threshold. Penalty targets and repeat rewards require numeric examples.|G05, R17/R18|
-|PD07|Equipment purchase prices, permanent ownership versus consumable stock, reserve/consume/refund timing and limits|Consumables deepen economy but require interruption-safe reservation. Recommend data-driven catalog with explicit abandon/failure rules and stable operation IDs.|G05, R17/R19/R20|
-|PD08|Card eligibility, counters, unlock level/cost, temporary stacking and expiry|Original fixes sequential coin+player-level unlocks and at most two permanent slots. Recommend extra timed capacity stored separately, explicit mid-match snapshot and clock rollback handling. Duration/stacking values await approval.|G05, R21/R22|
-|PD09|Life item grants extra attempt, protection, or entry resource|Original names life without behavior. Recommend optional extra retry consumable, subject to explicit owner choice. Baseline retry access must be considered in that choice.|G05, R23|
-|PD10|Seasonal schedule, offline clock trust, box weights and reward eligibility|Recommend free local events with documented clock limitations initially. Authoritative anti-manipulation needs service approval. Define weights and disclosure before rewards are created.|G05, R24|
-|PD11|Unspecified other items|Original gives no behavior. Retain as an open extension request. Owner names behavior and catalog contract before adding an executable feature.|G05, future scope beyond R24|
-|PD12|Real-money catalog, six box tiers, subscription benefits, ads placements, premium-theme access, validation and refunds|Recommend sandbox-first implementation after current platform-policy review and explicit costs/services authorization. Paid random rewards require audience/region policy decisions. No pricing or legal compliance determination is made in this audit.|G08, R31–R35|
-|PD13|Remote hosting, authenticity, subscription expiry access, cache/storage and rollout|Recommend versioned authenticated atomic pack installs and retained offline cache under approved entitlement policy. Online dependencies conflict with original backend-free preference and need explicit exception.|G10, R36|
-|PD14|m-v-n size/victory/ties, low-start match economy, interference, symmetric forbids and unfinished simultaneous-use rule|Recommend deterministic local rule prototype before transport. The truncated original sentence cannot supply a rule. Authority, identity, anti-cheat, latency, hosting and operating budget need explicit approval.|G12, R37–R40|
-|PD15|Store IDs/accounts, signing, target devices, release feature scope and submission|Recommend a complete feature manifest, protected owner-controlled credentials and separate upload authorization. Offline signing and acceptance have their own path. The comprehensive candidate requires production preparation for each included integration. A different optional-feature combination requires explicit scope and dependency review.|G14/G15, G16–G19, R41/R45–R48|
-|PD16|Novice onboarding, reference-device performance, accessible interaction and unavailable-check rules|Approve the cohort, attempt/time budgets, target frame budget, reference devices and accessibility checks before R07/R08 acceptance. Record what platform scope remains open if evidence is unavailable.|G01/G02, R07/R08|
-|PD17|Reachable offline economy and recovered old saves|Approve the score-to-XP formula, catalogue, stable earning sources and attainable costs. Prove both permanent slots and a purchase on a fresh save and a completed zero-award legacy save. Approve a deterministic legacy policy without reconstructing unknown coin history. Set temporary capacity, retry scope/expiry, acquisition sources and settlement defaults.|G05/G06, R17–R25, R43|
-|PD18|Environment and operator approval for enabled production capabilities|Approve each relevant production configuration independently of sandbox/pilot acceptance. Include support ownership, recovery authority, candidate evidence and release feature flags. Keep signing, deployment, transactions and submission separately controlled.|G16–G19, R45–R48|
-
-One flight contacting all targets follows the refined brief default. Original target wording supports it. Bazel remains optional and has no demonstrated need. Download and online service requirements stay in the roadmap despite the original backend-free preference. Decisions describe those tensions explicitly.
-
-## SSG-23 coin amendment
-
-The approved physical pickup and declining availability concept in [the application decision](../../../ssg/docs/requirements/decisions/SSG-23-core-gameplay-decisions.md) supersedes conflicting PD03 proposals above. Persistent per-coin rewards remain the intended economy model. R03 keeps its interim P1 settlement while R49 adds the final acquisition mechanic after G05/SSG-46. The source’s proposed retry indexing, lifecycle, cap/claimed coin handling, award timing, random commitment, legacy migration and score-only behavior remain open. G05 supplies the definitive decision table and budgets before R49 is authorized.
+| Decision | Constraint and engineering owner |
+|---|---|
+| PD01 | Use readable 3D-inspired visuals, stable silhouettes, accessible map roles and explicit Launch. R02/R04/R06 implement them. |
+| PD02 | Orbit Shot working title and offline licensed audio. R05 owns production events, lifecycle and independent persisted controls. Document exact asset rights. |
+| PD03 | Physical optional pickup, literal 3/2/1 then 2/n, +10 attempt points and durable per-coin currency. R49 documents n, lifecycle, claims, failure settlement, replay and migration. Prior proposals are preserved in the SSG-23 record. |
+| PD04 | SSG-23 defines scores and stars. R03 preserves versioned historical records. R07 calibrates attainable thresholds. |
+| PD05 | R09 documents mass, force, capture, reflector and jet numeric rules. R10–R16 and R44 verify them. |
+| PD06 | R17/R18 define numerical score-derived XP, failure penalty and thresholds. |
+| PD07 | R17/R19/R20 define catalogue, prices, stock, reserve/consume/refund and applicability. |
+| PD08 | R21/R22 define counters, slot costs/limits, temporary capacity and expiry. |
+| PD09 | R23 defines life acquisition and use with baseline retry preserved. |
+| PD10 | R24 defines free seasonal timing, clock behavior, weighted rewards and idempotent settlement. |
+| PD11 | Unspecified items stay on the roadmap until scoped in an executable ticket. |
+| PD12 | R31–R35 define sandbox commerce, six gift tiers, subscription, themes, test ads, refunds and privacy. |
+| PD13 | R36/R46 define authenticated downloads, cache, expiry, version rollback and operations. |
+| PD14 | R37–R40 define contest resources, simultaneous use, symmetric restrictions and authoritative transport. |
+| PD15 | R41/R48 document candidate identity, features, privacy, support, rights and signing instructions. Store submission retains existing authority. |
+| PD16 | R07/R08 keep the novice, input, accessibility and frame targets. Record actual checks and optional device/playtest observations. |
+| PD17 | R17–R25, R43 and R49 prove legitimate earnings cover purchases and both permanent slots on fresh and migrated data. |
+| PD18 | R45–R48 rehearse production-shaped candidates. Preserve operator-controlled credentials, activation and recovery. |

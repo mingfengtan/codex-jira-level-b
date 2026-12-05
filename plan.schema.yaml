@@ -64,6 +64,8 @@ properties:
                 - Medium
                 - Low
                 - Lowest
+              retired:
+                type: boolean
               subtasks:
                 type: array
                 items:

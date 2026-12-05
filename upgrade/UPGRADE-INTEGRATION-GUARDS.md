@@ -1,5 +1,7 @@
 # Upgrade: merged-PR coding gate + automatic latest-main integration
 
+> Historical upgrade notes. Use the current [scheduler runbook](../README.md) for execution and checkpoint recovery.
+
 Based on the previous **PR-first review** package. Existing Jira planning,
 implementation, PR-first review, resume, quota checkpoints, and test repair remain.
 

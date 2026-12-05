@@ -1,4 +1,4 @@
-"""Offline regression tests for merge gating and checkpointed PR integration."""
+"""Offline regression tests for checkpointed PR integration."""
 from __future__ import annotations
 
 import json
@@ -19,39 +19,6 @@ def git(repo: Path, *args: str) -> str:
     p = subprocess.run(["git", "-C", str(repo), *args], text=True,
                        capture_output=True, check=True)
     return p.stdout.strip()
-
-
-class GateTests(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.cfg = MockCfg(Path(self.tmp.name))
-        self.cfg.max_unmerged_coding_prs = 1
-
-    def test_open_unmerged_pr_blocks_next_coding_ticket(self):
-        prs = [{"number": 14, "headRefName": "codex/SSG-14", "baseRefName": "main",
-                "isCrossRepository": False}]
-        with patch.object(core, 'run_command', return_value=json.dumps(prs)):
-            allowed, reason = core.coding_gate(self.cfg)
-        self.assertFalse(allowed)
-        self.assertIn('SSG-14', reason)
-
-    def test_gate_opens_when_predecessor_merged_and_pr_closed(self):
-        with patch.object(core, 'run_command', return_value='[]'):
-            self.assertTrue(core.coding_gate(self.cfg)[0])
-
-    def test_does_not_count_manual_prs_or_unrelated_base(self):
-        prs = [
-            {"number": 17, "headRefName": "feature/manual", "baseRefName": "main"},
-            {"number": 18, "headRefName": "codex/SSG-18", "baseRefName": "dev"},
-        ]
-        with patch.object(core, 'run_command', return_value=json.dumps(prs)):
-            self.assertTrue(core.coding_gate(self.cfg)[0])
-
-    def test_refuses_to_claim_ticket_when_github_unavailable(self):
-        with patch.object(core, 'run_command', side_effect=RuntimeError('gh unavailable')):
-            with self.assertRaisesRegex(RuntimeError, 'gh unavailable'):
-                core.coding_gate(self.cfg)
 
 
 class IntegrationTests(unittest.TestCase):
@@ -168,7 +135,7 @@ class IntegrationTests(unittest.TestCase):
             integ.perform_stage(self.cfg, self.s, rev)
         self.assertEqual(self.s['stage'], 'integrate_push')
 
-    def test_passed_review_is_reopened_if_main_advanced(self):
+    def test_delivered_revision_is_not_reopened_only_because_main_advanced(self):
         self.s.update(stage='passed', reviewed_sha=self.pr_sha, review_rounds=2,
                       result={'verdict': 'pass'})
         rev.persist(self.cfg, self.s)
@@ -180,7 +147,7 @@ class IntegrationTests(unittest.TestCase):
              patch.object(rev, '_drive_review_state',
                           side_effect=lambda cfg, s, mins: captured.append(s['stage'])):
             rev.review_run(self.cfg, pr=14, max_minutes=1)
-        self.assertEqual(captured, ['integrate_prepare'])
+        self.assertEqual(captured, [])
         self.assertEqual(self.s['review_rounds'], 2)
         self.assertEqual(self.s['reviewed_sha'], self.pr_sha)
 

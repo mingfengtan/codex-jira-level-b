@@ -1,5 +1,7 @@
 # Review coverage hotfix (for completeness v2)
 
+> Historical upgrade notes. Use the current [scheduler runbook](../README.md) for execution and checkpoint recovery.
+
 ## Problem and change
 
 V2 rejected any review with nonempty coverage_gaps before saving the findings to the checkpoint. A completed changes-requested report with actual blockers could therefore stop the review/fix loop. The same blanket condition existed in publication.

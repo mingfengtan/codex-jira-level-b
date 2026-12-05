@@ -98,7 +98,7 @@ class TestGameUpgrade(unittest.TestCase):
                     'subtasks':[{'key':'AIDEV-9'}] if key.endswith('1') else []}}
             def dependencies_satisfied(self,issue): return True
         cfg=SimpleNamespace(repo=self.root,worktree_root=self.root,project='AIDEV')
-        with patch('orchestrator.ensure_git_repo'),patch('orchestrator.Jira',FakeJira), patch('orchestrator.coding_gate', return_value=(True, 'test')):
+        with patch('orchestrator.ensure_git_repo'),patch('orchestrator.Jira',FakeJira):
             with patch('builtins.print') as pr:
                 once(cfg,True)
             lines='\n'.join(str(x) for x in pr.call_args_list)

@@ -1,5 +1,7 @@
 # Second-cycle acceptance revisions
 
+> Historical record of the previous workflow. Current execution follows the [engineering policy](../../ENGINEERING-POLICY.md) and Cycle 2 plans.
+
 The independent review found that an identifier in the trace matrix could coexist with a weak or missing acceptance criterion. The revised YAML assigns the following proofs to executable issues and owner gates. Owner decisions define parameters and approve outcomes. The cases below describe what the implementation and evidence must demonstrate.
 
 |Original requirement or planning gap|How it can pass now in the revised cycle|

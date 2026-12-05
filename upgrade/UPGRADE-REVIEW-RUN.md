@@ -1,5 +1,7 @@
 # Upgrade: continuous AI PR review runner
 
+> Historical upgrade notes. Use the current [scheduler runbook](../README.md) for execution and checkpoint recovery.
+
 This update is **additive** and preserves saved review checkpoints; it does not
 change your private repository, force-push, merge PRs, or change Jira to Done.
 

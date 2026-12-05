@@ -88,6 +88,8 @@ class CompletenessTests(unittest.TestCase):
              patch.object(rev, 'pr_info', return_value=self.info), \
              patch.object(rev, 'publish_review'), patch.object(rev, 'pr_checks', return_value='passed'), \
              patch.object(rev, 'forget_worktree'), patch.object(core, 'Jira'), \
+             patch.object(rev, 'current_controller_blockers', return_value=[]), \
+             patch.object(rev, 'delivery_host_verification', return_value={'outcome':'pass'}), \
              patch.object(rev, 'agent_run') as agent:
             rev.perform(self.cfg, self.s, auto_advance=True)
         self.assertEqual(self.s['stage'], 'passed')
@@ -116,8 +118,8 @@ class CompletenessTests(unittest.TestCase):
         def agent(cfg, state, path, prompt, role, output, schema=None):
             self.assertEqual(role, 'fix')
             self.assertTrue(schema)
-            self.assertLess(len(prompt), 3000)
-            batch_path = self.logs / 'SSG-4.fix-batch.1.json'
+            self.assertLess(len(prompt), 10000)
+            batch_path = Path(state['fix_batch_path'])
             self.assertIn(str(batch_path), prompt)
             captured.update(json.loads(batch_path.read_text()))
             output.write_text(json.dumps({'summary': 'Batch repaired', 'dispositions': [
@@ -126,6 +128,8 @@ class CompletenessTests(unittest.TestCase):
         with patch.object(rev, 'repository_name', return_value='a/b'), \
              patch.object(rev, 'pr_info', return_value=self.info), \
              patch.object(rev, 'begin_worktree', return_value=self.checkout), \
+             patch.object(rev, 'check_fix_worktree'), \
+             patch.object(rev, 'current_task_context', return_value={}), \
              patch.object(rev, 'gh_json', side_effect=[page1, page2]) as gh, \
              patch.object(rev, 'agent_run', side_effect=agent) as called, \
              patch.object(rev, 'verify_fix', return_value=(1, 'Some tests failed', self.logs/'verify.log')):
@@ -136,8 +140,8 @@ class CompletenessTests(unittest.TestCase):
         self.assertEqual(captured['advisory_findings'], findings[-1:])
         self.assertEqual(len(captured['additional_inline_observations']), 1)
         self.assertIn('page=2', gh.call_args_list[1].args[-1])
-        self.assertGreater((self.logs/'SSG-4.fix-batch.1.json').stat().st_size, 24000)
-        self.assertEqual((self.logs/'SSG-4.fix-batch.1.json').stat().st_mode & 0o777, 0o600)
+        self.assertGreater(Path(self.s['fix_batch_path']).stat().st_size, 24000)
+        self.assertEqual(Path(self.s['fix_batch_path']).stat().st_mode & 0o777, 0o600)
         saved = rev.load_state(self.cfg, self.s['key'])
         self.assertEqual(saved['review_history'][0]['handoff']['blocking_findings'], 20)
         self.assertEqual(len(saved['review_history'][0]['fix_report']['dispositions']), 20)
@@ -191,6 +195,8 @@ class CompletenessTests(unittest.TestCase):
         with patch.object(rev, 'repository_name', return_value='a/b'), \
              patch.object(rev, 'pr_info', return_value=self.info), \
              patch.object(rev, 'begin_worktree', return_value=self.checkout), \
+             patch.object(rev, 'check_fix_worktree'), \
+             patch.object(rev, 'current_task_context', return_value={}), \
              patch.object(rev, 'gh_json', return_value=[]), \
              patch.object(rev, 'agent_run', side_effect=agent), \
              patch.object(rev, 'verify_fix') as verify:
@@ -223,7 +229,8 @@ class CompletenessTests(unittest.TestCase):
         rev.archive_review(self.s)
         newer = {**self.info, 'head': {**self.info['head'], 'sha': self.next_sha}}
         with patch.object(core, 'Jira') as jira:
-            jira.return_value.issue.return_value = {'fields': {'summary': 'Ticket', 'description': 'Required behavior'}}
+            jira.return_value.issue.return_value = {'key':'SSG-4', 'fields': {'summary': 'Ticket', 'description': 'Required behavior'}}
+            jira.return_value.requirement_comments.return_value = []
             path = rev.prepare_review_context(self.cfg, self.s, newer, self.logs)
         data = json.loads(path.read_text())
         self.assertEqual(data['jira_issue']['description'], 'Required behavior')

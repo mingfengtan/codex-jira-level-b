@@ -1,5 +1,7 @@
 # Implementation audit
 
+> Historical record of the previous workflow. Current execution follows the [engineering policy](../../ENGINEERING-POLICY.md) and Cycle 2 plans.
+
 Audit performed 2026-12-02 America/Los_Angeles against SSG main `090fc492bd09d442e3f872f8b533046a28b4146f`. A read-only `git ls-remote origin refs/heads/main` returned the same hash. This audit examined original/refined briefs, original plan/schema/mapping, domain/data/game/UI source, all bundled content, test and integration entry points, tool scripts, documentation, platform configuration, CI and merged history. Earlier proposal material was consulted after independent findings.
 
 ## Baseline and current evidence

@@ -1,4 +1,4 @@
-"""Offline regression tests for the opt-in two-agent review worker and rich links."""
+"""Offline regression tests for the two-agent review worker and rich links."""
 import json
 from pathlib import Path
 import sys
@@ -17,6 +17,8 @@ class MockCfg:
         self.repo = root / 'repo'
         self.repo.mkdir(parents=True, exist_ok=True)
         self.project = 'SSG'
+        self.email = 'test@example.test'
+        self.token = 'fixture-token'
         self.url = 'https://example.atlassian.net'
         self.base_branch = 'main'
         self.review_status = 'In Review'
@@ -58,7 +60,7 @@ class LinksTests(unittest.TestCase):
                 self.assertEqual(core.ensure_pr(cfg, job, 'Set up CI', out), 'https://github.com/a/b/pull/12')
             pr_body = calls[-1][calls[-1].index('--body') + 1]
             self.assertIn('[SSG-4](https://example.atlassian.net/browse/SSG-4)', pr_body)
-            self.assertIn('human review required', pr_body)
+            self.assertIn('Independent AI review follows', pr_body)
 
 
 class ReviewTests(unittest.TestCase):
@@ -133,6 +135,9 @@ class ReviewTests(unittest.TestCase):
         jira_comments=[]
         class FakeJira:
             def __init__(self, cfg): pass
+            def issue(self, key):
+                return {'key':key, 'fields':{'summary':'Set up CI', 'description':'Run CI', 'issuelinks':[]}}
+            def requirement_comments(self, key): return []
             def has_comment_marker(self,key,marker): return False
             def comment(self,key,body): jira_comments.append((key,body))
         def agent(cfg, state, path, prompt, role, output, schema=None):
@@ -146,6 +151,7 @@ class ReviewTests(unittest.TestCase):
              patch.object(rev,'agent_run',side_effect=agent), \
              patch.object(rev,'publish_review') as published, \
              patch.object(rev,'pr_checks',return_value='passed'), \
+             patch.object(rev,'delivery_host_verification',return_value={'outcome':'pass','revision':self.sha}), \
              patch.object(rev,'forget_worktree'), \
              patch.object(core,'run_command',return_value=self.sha), \
              patch.object(core,'Jira',FakeJira):
@@ -155,7 +161,8 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(self.s['review_rounds'],1)
         published.assert_called_once()
         self.assertIn('https://github.com/a/b/pull/12',jira_comments[0][1])
-        self.assertIn('Human approval',jira_comments[0][1])
+        self.assertIn('Engineering delivery complete',jira_comments[0][1])
+        self.assertEqual(self.s['delivery']['revision'], self.sha)
 
     def test_changes_requested_stops_for_next_tick(self):
         self.s.update(stage='publish',reviewed_sha=self.sha, result={
@@ -184,9 +191,12 @@ class ReviewTests(unittest.TestCase):
              patch.object(rev,'agent_run',side_effect=agent), \
              patch.object(rev,'publish_review'), \
              patch.object(rev,'pr_checks',return_value='passed'), \
+             patch.object(rev,'delivery_host_verification',return_value={'outcome':'pass','revision':self.sha}), \
              patch.object(rev,'forget_worktree'), \
              patch.object(core,'run_command',return_value=self.sha), \
              patch.object(core,'Jira') as jira:
+            jira.return_value.issue.return_value = {'key':'SSG-4', 'fields':{'summary':'CI', 'issuelinks':[]}}
+            jira.return_value.requirement_comments.return_value = []
             jira.return_value.has_comment_marker.return_value=True
             rev.perform(self.cfg,self.s)
         self.assertEqual(captured,[None])

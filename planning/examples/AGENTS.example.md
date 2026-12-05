@@ -1,25 +1,51 @@
-# AGENTS.md — Orbit Shot Flutter game (copy to APPLICATION repo root)
+# Orbit Shot engineering instructions
 
-## Scope and delivery
-- Work on ONE Jira ticket at a time; follow acceptance criteria, blockers and dependencies.
-- In the first planning batch, implement P0/P1 only. Never start P2/P3/P4 monetization, remote content, live ads, multiplayer or production releases without explicit owner approval.
-- If ambiguous, document the decision and block only when it materially affects correctness/security. Never silently change the economy, purchases or product scope.
+## Authorized scope
 
-## Architecture
-- Flutter + Flame for the game app; separate pure Dart simulation, scoring, persistence, and level validation from rendering/widgets.
-- Use fixed-step simulation; deterministic fixtures and clear numerical tolerances for collisions/gravity.
-- Author levels as versioned YAML; validate before bundling. No backend or login for offline MVP.
-- Use Flutter/Dart/CI tooling. Do not add Bazel, infrastructure, new paid services or copyrighted assets without approval.
+- Deliver a focused change for the Jira task. Read its current requirements and engineering prerequisites, and consult the applicable repository decisions.
+- Choose implementation details and reasonable product defaults within scope. Record material decisions, numerical assumptions and limitations. Report unavailable engineering inputs precisely and use a suitable alternative when possible.
+- Verify provenance, license, attribution and distribution rights for the actual assets used. Preserve the offline core. Paid services, live monetization, deployment and store submission retain their existing authority.
+- Follow the controller’s engineering delivery policy for working checkpoints, host verification, independent AI review and repairs. Owner playtesting and Jira closure are optional follow-up.
 
-## Quality
-- Add/adjust domain unit tests and Flutter widget tests for every changed behavior.
-- Run `dart format`, `flutter analyze`, `flutter test`, and relevant integration tests where supported.
-- Add regression fixtures for physics changes and note real-device performance measurements when available.
-- Keep accessibility labels, small/mobile screens and macOS mouse controls in mind.
+## Requirements and verification
 
-## Git / Jira safety
-- Do not commit, push, open PRs, merge, deploy, call Jira or access credentials: orchestrator handles GitHub/Jira after verification.
-- Commit messages and PR titles from orchestrator must carry the Jira key. One task → one focused PR.
-- Never mark Jira Done, approve your own ticket, or add `codex-ready` to Jira.
-- Never include `.env`, tokens, certificates, personal data or secrets in tracked files.
-- Keep final agent summary concise: changed files, tests, assumptions, blockers and risks.
+Use explicit product decisions in docs/requirements/decisions and the original brief for product rules. The follow-up brief, traceability matrix and decision register identify current scope and mappings. The initial brief records P0/P1 boundaries. Requirement IDs trace behavior.
+
+- Use Flutter + Flame and retain pure Dart simulation, scoring, persistence and level validation. Reuse fixed steps, versioned YAML and documented numerical tolerances. Protect legacy saves and replays.
+- Cover changed production behavior with automated checks. Include relevant input, accessibility, smaller screens and macOS mouse and keyboard cases. Run Dart formatting, Flutter analysis/tests and relevant integration checks where supported.
+- Distinguish automated checks, native execution and optional playtesting. Explain updated test expectations and report unavailable checks and measurement limits.
+
+## Git, Jira and review
+
+- Work in the assigned worktree. The controller owns commits, pushes, PRs and Jira operations. Exclude secrets and private configuration.
+- Review every affected requirement and call path. Block on demonstrated defects, unmet material requirements and relevant automated failures. Critical, high and material medium findings require repair. Advisory observations can accompany delivery.
+- Leave merges into the base, deployment and Jira resolution under their existing authority.
+
+## Review completeness
+
+- Perform a comprehensive code review before returning a verdict.
+
+- Do not stop after identifying the first blocking defect. Continue examining the remaining changed files, affected call paths, integration boundaries, product requirements, and regression risks.
+
+- Report all independently actionable material findings in one review batch, ordered by severity. Do not impose an arbitrary limit on the number of findings.
+
+- Deduplicate related defects and identify shared root causes.
+
+- During subsequent reviews, verify previous corrections and identify remaining or newly introduced defects. Do not repeat resolved findings.
+
+- Avoid speculative findings, unnecessary refactoring suggestions, and trivial stylistic comments.
+
+
+### Systematic defect repair
+
+When addressing review findings:
+
+- Identify the underlying root cause rather than merely correcting the reported reproduction scenario.
+- Inspect the complete affected state machine, behavioral contract, and relevant callers.
+- Check for related defects and boundary conditions arising from the same root cause.
+- Where multiple findings affect the same subsystem, implement a coherent repair rather than isolated patches.
+- Add regression tests for the reported defect and closely related edge cases.
+- Perform a focused self-review of the resulting changes before declaring the repair complete.
+- Avoid unrelated refactoring, speculative fixes, and expansion beyond the authorized ticket scope.
+
+The objective is to resolve the underlying defect class within one repair batch and minimize repeated review/fix cycles.

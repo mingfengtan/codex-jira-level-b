@@ -1,4 +1,4 @@
-"""Offline regression tests for continuous review-run and explicit human recovery."""
+"""Offline regression tests for continuous review-run and durable recovery."""
 from contextlib import nullcontext, redirect_stdout
 from io import StringIO
 from datetime import timedelta
@@ -43,6 +43,9 @@ class ReviewRunTests(unittest.TestCase):
              patch.object(core,'all_jobs',return_value=[self.job]), \
              patch.object(core,'Jira',Jira), \
              patch.object(rev,'load_state',return_value=self.s), \
+             patch.object(rev,'repository_name',return_value='a/b'), \
+             patch.object(rev,'pr_info',return_value=self.info), \
+             patch.object(rev,'gh_json',return_value=self.info), \
              patch.object(rev,'perform',side_effect=perform) as call:
             rev.review_run(self.cfg,issue_key=issue_key,max_minutes=max_minutes)
             return call
@@ -81,7 +84,7 @@ class ReviewRunTests(unittest.TestCase):
 
     def test_stops_when_manual_intervention_is_already_required(self):
         self.s.update(stage='manual', error='Automatic review fix budget exhausted',fix_rounds=2)
-        with self.assertRaisesRegex(core.WorkerError,'manual intervention required'):
+        with self.assertRaisesRegex(core.WorkerError,'engineering stop'):
             self.run_mocked(perform=lambda *a,**kw: self.fail('must not start Agent A or B'))
         self.assertEqual(self.s['stage'],'manual')
         self.assertEqual(self.s['fix_rounds'],2)
@@ -128,7 +131,9 @@ class ReviewRunTests(unittest.TestCase):
              patch.object(rev,'pr_info',return_value=self.info), \
              patch.object(rev,'verify_fix',side_effect=verify), \
              patch.object(rev,'agent_run',side_effect=agent), \
-             patch.object(core,'run_command',side_effect=git):
+             patch.object(core,'run_command',side_effect=git), \
+             patch.object(rev, 'check_fix_worktree'), \
+             patch.object(rev, 'current_task_context', return_value={}):
             rev.perform(self.cfg,self.s,auto_advance=True)
         self.assertEqual(self.s['stage'],'recheck')
         self.assertEqual(self.s['test_repair_attempts'],1)
@@ -158,25 +163,18 @@ class ReviewRunTests(unittest.TestCase):
         self.assertEqual(self.s['stage'],'recheck')
         self.assertEqual(self.s['fix_rounds'],0)
 
-    def test_resume_requires_new_human_push_and_keeps_fix_budget(self):
-        self.s.update(stage='manual', error='Automatic review fix budget exhausted',
-                      reviewed_sha=self.sha,fix_rounds=2,review_rounds=3,
-                      review_completed=True,result={'verdict':'changes_requested'})
-        rev.persist(self.cfg,self.s)
-        with patch.object(rev,'repository_name',return_value='a/b'), \
-             patch.object(rev,'pr_info',return_value=self.info):
-            with self.assertRaisesRegex(ValueError,'PR HEAD has not changed'):
-                rev.review_resume_after_human_push(self.cfg,'SSG-8')
+    def test_new_head_restarts_review_without_replenishing_exhausted_fix_budget(self):
+        self.budget_stopped_state()
+        with self.assertRaisesRegex(core.WorkerError, 'budget exhausted'):
+            self.run_mocked(perform=lambda *a, **kw: self.fail('same head must stay stopped'))
         self.info['head']['sha'] = self.other_sha
-        with patch.object(rev,'repository_name',return_value='a/b'), \
-             patch.object(rev,'pr_info',return_value=self.info):
-            rev.review_resume_after_human_push(self.cfg,'SSG-8')
-        saved=rev.load_state(self.cfg,'SSG-8')
-        self.assertEqual(saved['stage'],'review')
-        self.assertIsNone(saved['result'])
-        self.assertEqual(saved['fix_rounds'],2)
-        self.assertEqual(saved['review_rounds'],3)
-        self.assertEqual(saved['human_resumed_to_sha'],self.other_sha)
+        def updated(cfg, state, **kwargs):
+            self.assertEqual(state['stage'], 'review')
+            self.assertEqual(state['fix_rounds'], 2)
+            self.assertEqual(state['review_rounds'], 3)
+            self.assertIsNone(state['result'])
+            rev.stage_to(cfg, state, 'passed')
+        self.assertEqual(self.run_mocked(perform=updated).call_count, 1)
 
     def budget_stopped_state(self):
         self.s.update(stage='manual', error='Automatic review fix budget exhausted',
@@ -211,6 +209,8 @@ class ReviewRunTests(unittest.TestCase):
              patch.object(core, 'all_jobs', return_value=[self.job]), \
              patch.object(core, 'Jira') as Jira, \
              patch.object(rev, 'perform') as perform, \
+             patch.object(rev, 'repository_name', return_value='a/b'), \
+             patch.object(rev, 'pr_info', return_value=self.info), \
              redirect_stdout(output):
             Jira.return_value.issue.return_value = {'fields': {'status': {'name': 'In Review'}}}
             rev.review_run(self.cfg, issue_key='SSG-8', dry_run=True)
@@ -238,7 +238,7 @@ class ReviewRunTests(unittest.TestCase):
         self.s['error'] = 'GitHub CI checks failed; inspect PR'
         rev.persist(self.cfg, self.s)
         with patch.dict(os.environ, {'MAX_AUTO_REVIEW_FIXES': '9'}):
-            with self.assertRaisesRegex(core.WorkerError, 'manual intervention required'):
+            with self.assertRaisesRegex(core.WorkerError, 'engineering stop'):
                 self.run_mocked(perform=lambda *args, **kw: self.fail('must not start'))
         self.assertEqual(rev.load_state(self.cfg, 'SSG-8')['stage'], 'manual')
 
@@ -253,11 +253,10 @@ class ReviewRunTests(unittest.TestCase):
             self.s['reviewed_sha'] = None
             self.assertFalse(rev.can_resume_with_raised_fix_budget(self.s, rev.config()['max_fixes']))
 
-    def test_resume_rejects_other_manual_errors(self):
-        self.s.update(stage='manual',error='CI checks failed',reviewed_sha=self.sha)
-        rev.persist(self.cfg,self.s)
-        with self.assertRaisesRegex(ValueError,'budget'):
-            rev.review_resume_after_human_push(self.cfg,'SSG-8')
+    def test_other_manual_errors_keep_their_original_stop(self):
+        self.s.update(stage='manual', error='Worktree contains conflicts', reviewed_sha=self.sha)
+        with self.assertRaisesRegex(core.WorkerError, 'Worktree contains conflicts'):
+            self.run_mocked(perform=lambda *a, **kw: self.fail('keep unsafe worktree stopped'))
 
 
 if __name__=='__main__':

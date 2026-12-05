@@ -1,4 +1,6 @@
-# UI , Multi-project and Project Data Persistence
+# Historical Ui and multi-project proposal
+
+The scheduler follows the current policy in ENGINEERING-POLICY.md.
 ## UI
 
 For the aiassitant scheduler, instead of command line, adding UI would be convinient for user

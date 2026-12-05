@@ -109,6 +109,10 @@ def perform_stage(cfg, state: dict, rw) -> None:
         _merge_into_worktree(cfg, state, path)
         rw.stage_to(cfg, state, "integrate")
     elif phase == "integrate":
+        if state.get("integration_completed"):
+            rw.stage_to(cfg, state, "integrate_verify")
+            return
+        context = rw.fresh_agent_context(cfg, state, logs, "integration")
         prompt = (
             f"You are Agent A integrating {rw.review_subject(state)} with the latest main. "
             "A Git merge has been prepared in this worktree (possibly with conflicts). "
@@ -124,8 +128,8 @@ def perform_stage(cfg, state: dict, rw) -> None:
             + ("\nPrevious verification failures:\n" + state["integration_failure_summary"][-12000:]
                if state.get("integration_failure_summary") else "")
         )
-        if not state.get("integration_completed"):
-            rw.agent_run(cfg, state, path, prompt, "integration", logs / f"{key}.integration.last.md")
+        rw.agent_run(cfg, state, path, prompt + context, "integration",
+                     logs / f"{key}.integration.last.md")
         rw.stage_to(cfg, state, "integrate_verify")
     elif phase == "integrate_verify":
         unresolved = _unresolved(cfg, path)
@@ -190,7 +194,7 @@ def perform_stage(cfg, state: dict, rw) -> None:
             # any third SHA means someone else pushed in parallel.
             if info["head"]["sha"] != state["integration_source_sha"]:
                 raise core.WorkerError("PR head changed to a different commit during integration", "manual")
-            rw.wait_for(cfg, state, "Waiting for integrated GitHub PR HEAD")
+            rw.wait_for(cfg, state, "Waiting for integrated GitHub PR HEAD", code="integration_head_pending")
             return
         rw.forget_worktree(cfg, path)
         review_path = rw.review_dir(cfg) / "worktrees" / f"{key}-review"

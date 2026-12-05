@@ -1,5 +1,7 @@
 # Critical plan review
 
+> Historical record of the previous workflow. Current execution follows the [engineering policy](../../ENGINEERING-POLICY.md) and Cycle 2 plans.
+
 This report records the original proposal at review time. The acceptance criteria, dependencies and forecasts were revised afterward. [Current findings and dispositions](cycle-adoption.md)
 
 The requirement catalog and code findings were established before comparing with planning/chatgpt-proposal. A second pass challenged the plan against owner, architecture, game design, QA, maintenance and scheduler concerns. Findings below describe the revised delivered plans.
