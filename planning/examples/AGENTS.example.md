@@ -29,9 +29,9 @@ Use explicit product decisions in docs/requirements/decisions and the original b
 
 - Report all independently actionable material findings in one review batch, ordered by severity. Do not impose an arbitrary limit on the number of findings.
 
-- Deduplicate related defects and identify shared root causes.
+- Tie every blocker to a current ticket requirement, a regression introduced by the PR, or a failing required automated check. Include a reproducible scenario and concrete impact. Treat unrelated pre-existing defects as advisory follow-up.
 
-- During subsequent reviews, verify previous corrections and identify remaining or newly introduced defects. Do not repeat resolved findings.
+- During subsequent reviews, start with the repair delta, verify previous corrections, and check the acceptance paths directly affected by the changes. Account for the full PR and reuse evidence that still applies.
 
 - Avoid speculative findings, unnecessary refactoring suggestions, and trivial stylistic comments.
 
@@ -40,12 +40,11 @@ Use explicit product decisions in docs/requirements/decisions and the original b
 
 When addressing review findings:
 
-- Identify the underlying root cause rather than merely correcting the reported reproduction scenario.
-- Inspect the complete affected state machine, behavioral contract, and relevant callers.
-- Check for related defects and boundary conditions arising from the same root cause.
-- Where multiple findings affect the same subsystem, implement a coherent repair rather than isolated patches.
-- Add regression tests for the reported defect and closely related edge cases.
-- Perform a focused self-review of the resulting changes before declaring the repair complete.
-- Avoid unrelated refactoring, speculative fixes, and expansion beyond the authorized ticket scope.
+- Reproduce the reported failure and identify the ticket requirement or PR regression it affects. Dispute unrelated requests with evidence.
+- Use the smallest complete correction within the existing design, retaining established APIs, ownership and file structure wherever they support the required behavior.
+- Limit edits to files needed for the correction and explain each file's role in the repair.
+- Broad refactoring, new abstractions, dependency changes and vendoring require concrete evidence that a direct correction cannot satisfy the requirement.
+- Add focused regression tests for the reported failure and the acceptance paths directly affected by the patch.
+- Self-review the local diff for regressions introduced by the correction and remove unrelated edits added during the repair.
 
-The objective is to resolve the underlying defect class within one repair batch and minimize repeated review/fix cycles.
+The objective is to complete the current ticket with a focused, verified change.

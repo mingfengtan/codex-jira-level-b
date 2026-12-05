@@ -64,6 +64,7 @@ class CompletenessTests(unittest.TestCase):
         visit(rev.REVIEW_SCHEMA_V2)
         visit(rev.REVIEW_SCHEMA_V5)
         visit(rev.REVIEW_SCHEMA_V6)
+        visit(rev.REVIEW_SCHEMA_V7)
         visit(rev.FIX_REPORT_SCHEMA)
         visit(rev.FIX_REPORT_SCHEMA_V2)
         self.assertEqual(len(self.review_file(result([finding(i) for i in range(31)]), require_extended=True)['findings']), 31)
@@ -269,6 +270,77 @@ class CompletenessTests(unittest.TestCase):
         self.assertEqual(metrics['new_findings'], 1)
         with self.assertRaisesRegex(core.WorkerError, 'Unresolved or unverified'):
             self.review_file(result([], prior=dispositions), previous=old, require_extended=True)
+
+    def test_independent_review_can_dismiss_a_prior_finding_with_evidence(self):
+        previous = {'round': 1, 'sha': self.sha, 'result': result([finding(1)])}
+        dismissal = {'ref': 'P1', 'status': 'dismissed', 'current_finding_id': '',
+                     'evidence': 'The ticket changes feedback. The suggested renderer cleanup predates this PR, '
+                                 'and the launch, impact and pause acceptance paths use the existing resolver unchanged.'}
+        report = {**result([], prior=[dismissal]),
+                  'file_coverage': [{'paths': ['lib/game.dart'], 'evidence': 'Inspected feedback subscription and caller.'}],
+                  'behavioral_checks': [{'area': area, 'paths': ['lib/game.dart'],
+                                         'scenarios': ['Pause after a feedback event'],
+                                         'evidence': 'Traced production subscription and focused regression.'}
+                                        for area in rev.REVIEW_AREAS]}
+        loaded = self.review_file(report, previous=previous, expected_files={'lib/game.dart'}, require_v7=True)
+        self.assertEqual(rev.engineering_verdict(loaded), 'pass')
+        self.assertEqual(rev.review_metrics(loaded, previous)['previous_blockers_dismissed'], 1)
+        with self.assertRaisesRegex(core.WorkerError, 'Invalid or incomplete'):
+            self.review_file(report, previous=previous, expected_files={'lib/game.dart'}, require_v6=True)
+        for invalid in ({**dismissal, 'evidence': ' '}, {**dismissal, 'current_finding_id': 'F1'}):
+            with self.subTest(disposition=invalid), self.assertRaises(core.WorkerError):
+                self.review_file({**report, 'prior_dispositions': [invalid]}, previous=previous,
+                                 expected_files={'lib/game.dart'}, require_v7=True)
+        with self.assertRaisesRegex(core.WorkerError, 'every previous'):
+            self.review_file({**report, 'prior_dispositions': []}, previous=previous,
+                             expected_files={'lib/game.dart'}, require_v7=True)
+        real_blocker = {**finding(2), 'category': 'code_fix'}
+        with self.assertRaisesRegex(core.WorkerError, 'pass despite blocking'):
+            self.review_file({**report, 'findings': [real_blocker]}, previous=previous,
+                             expected_files={'lib/game.dart'}, require_v7=True)
+
+    def test_disputed_findings_return_to_independent_review_only_with_clean_worktree(self):
+        for changes in ('', ' M lib/game.dart\n'):
+            with self.subTest(changes=changes):
+                state = rev.create_state(self.cfg, {'key': 'SSG-4', 'branch': 'codex/SSG-4',
+                                                   'pr_url': self.s['pr_url']})
+                state.update(stage='fix', reviewed_sha=self.sha, review_rounds=1, fix_rounds=1,
+                             review_session='previous-review-thread', fix_contract_version=2,
+                             result=result([finding(1)]))
+
+                def agent(cfg, current, path, prompt, role, output, schema=None):
+                    self.assertEqual(role, 'fix')
+                    output.write_text(json.dumps({'summary': 'The finding is outside the ticket scope.',
+                                                   'dispositions': [{'id': 'F1', 'status': 'disputed',
+                                                                     'evidence': 'The renderer cleanup predates the PR '
+                                                                                 'and leaves feedback behavior intact.'}]}))
+                    current['fix_completed'] = True
+
+                with patch.object(rev, 'repository_name', return_value='a/b'), \
+                     patch.object(rev, 'pr_info', return_value=self.info), \
+                     patch.object(rev, 'begin_worktree', return_value=self.checkout), \
+                     patch.object(rev, 'check_fix_worktree'), \
+                     patch.object(rev, 'current_task_context', return_value={}), \
+                     patch.object(rev, 'gh_pages', return_value=[]), \
+                     patch.object(rev, 'agent_run', side_effect=agent), \
+                     patch.object(core, 'run_command', return_value=changes) as git, \
+                     patch.object(rev, 'verify_fix', return_value=(1, 'Some tests failed', self.logs / 'verify.log')) as verify:
+                    rev.perform(self.cfg, state)
+                if changes:
+                    verify.assert_called_once()
+                    self.assertEqual(state['stage'], 'fix_test_repair')
+                else:
+                    verify.assert_not_called()
+                    self.assertEqual(state['stage'], 'review')
+                    self.assertIsNone(state['review_session'])
+                    self.assertFalse(state['review_completed'])
+                    self.assertEqual(state['review_contract_version'], rev.REVIEW_CONTRACT_VERSION)
+                    previous = rev.previous_review(state, self.sha)
+                    self.assertEqual(previous['sha'], self.sha)
+                    self.assertEqual(previous['fix_report']['dispositions'][0]['status'], 'disputed')
+                    git.assert_called_once_with(['git', 'status', '--porcelain'], cwd=self.checkout)
+                    self.assertEqual(state['fix_rounds'], 1)
+                    self.assertIsNone(state.get('prepass_ci'))
 
     def test_review_context_contains_jira_criteria_and_does_not_repeat_findings(self):
         self.cfg.token = 'test-token-not-for-agent'
